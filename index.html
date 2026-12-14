@@ -136,6 +136,8 @@ button.pri:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .fc-air{--fc:#4f7395}.fc-cmd{--fc:#8f7340}.fc-est{--fc:#5f7d4b}.fc-sec{--fc:#6c747c}.fc-log{--fc:#9c5f37}
 .chip{display:inline-flex;gap:5px;align-items:center}
 .wild{background:linear-gradient(160deg,#3a2a10,#2a1f3a);border-color:#ffc23d;position:relative}
+.wild.help{border-color:var(--ok)}.wild.hurt{border-color:var(--red)}
+.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.bad{border-color:var(--red);color:#ff9a90}
 .wild .wic{position:absolute;right:16px;top:14px;width:54px;height:54px;color:#ffc23d;fill:currentColor;transform:rotate(8deg)}
 .tag.t{display:inline-flex;gap:4px;align-items:center}
 .hero{background:radial-gradient(900px 500px at 0% 0%,rgba(195,155,255,.16),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(111,211,255,.14),transparent 60%),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%3E%3Cpath%20d%3D%22M48%200H0v48%22%20fill%3D%22none%22%20stroke%3D%22%238fa39a%22%20stroke-opacity%3D%22.07%22/%3E%3C/svg%3E"),linear-gradient(180deg,#1a1e23,#0e1114)}
@@ -153,7 +155,7 @@ button.pri:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 <symbol id="i-antenna" viewBox="0 0 24 24"><path d="M4 6.5A9 9 0 0 0 17.5 20L4 6.5m1.6-2.1l13.9 13.9A9 9 0 0 1 5.6 4.4M13 3a8 8 0 0 1 8 8h-2a6 6 0 0 0-6-6zm0 4a4 4 0 0 1 4 4h-2a2 2 0 0 0-2-2zM9 18l-3 4h8l-1.5-2.5z"/></symbol>
 <symbol id="i-bed" viewBox="0 0 24 24"><path d="M12 3L1 20h22zm0 6l-4.5 9h9z"/></symbol>
 <symbol id="i-tower" viewBox="0 0 24 24"><path d="M6 2h12v3l-2 2v3h-1l2 12h-2.2l-.6-4H9.8l-.6 4H7l2-12H8V7L6 5zm4.1 13h3.8l-.6-5h-2.6z"/></symbol>
-<symbol id="i-paw" viewBox="0 0 24 24"><path d="M7 3l3 4h5l2-3 1 5 4 2-1 3h-4l-2 3v5h-3v-4H8v4H5v-7L2 10l2-1 1 2h3z"/></symbol>
+<symbol id="i-paw" viewBox="0 0 24 24"><path d="M5.2 3.5l1.6 2.6h1.3L9.7 4l.6 3.3 1.2 1.6h6.3c1.4 0 2.3-.6 3-1.9l1-1.9 1 .5-.9 2.2c-.4 1.1-1 1.9-1.6 2.4v2.4l1.1 1.6-.4 6.3h-2l.2-5.2-1.2-1.4h-5.8l-.9 1.5.3 5.1h-2l-.4-5.9-1-2.7-1.8-1.7H4.4L1.6 9.7l.3-1.2 2-.5.7-1.4z"/><circle cx="6.8" cy="7.7" r=".7" fill="#000" opacity=".5"/></symbol>
 <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M8 2h5l2 2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8zm1 2L6 7v1h4l2-2V4zm-1 7l8 8h1v-1l-8-8H8zm0 8h1l8-8V10h-1l-8 8z"/></symbol>
 <symbol id="i-med" viewBox="0 0 24 24"><path d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22m-2 5v4H6v4h4v4h4v-4h4v-4h-4V6z"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/></symbol>
@@ -2724,9 +2726,7 @@ function onMsg(pid,m){
   const lead=mine.includes(m.r);
   const prev=t.acts[m.r];if(prev&&prev.lead&&!lead)return;
   t.acts[m.r]={by:pid,lead,cells};break}
- case 'wvote':{if(G.phase!=='wild'||!G.wild||G.wild.done)return;const w=G.wild[T];if(w.lock!=null)return;w.votes[pid]=+m.i|0;
-  if(mine.includes('cmd')&&m.lock){w.lock=+m.i|0;L(TEAMS[T].short+' commander made the call.',T,false)}
-  if(G.wild.A.lock!=null&&G.wild.B.lock!=null)finishWild();break}
+ case 'wdraw':{if(G.phase!=='wild'||!G.wild||G.wild.done||G.wild.T!==T)return;if(G.wild.pid!==pid&&Date.now()<G.wild.anyAt)return;drawWild(pid);return}
  default:return;
  }
  changed();
@@ -2792,19 +2792,20 @@ function eff(T,r){const t=T_(T),a=t.acts[r];if(!a)return[];const n=picks(T,r);le
  return cells}
 function wildDue(){const e=G.settings.wildEvery;if(e>0)return G.round%e===0;return G.lastWild!==G.round-1&&Math.random()<0.33}
 function startWild(){G.lastWild=G.round;
+ const T=G.wildNext||(Math.random()<.5?'A':'B');G.wildNext=other(T);
  const pool=WILD.filter(w=>!G.usedWild.includes(w.id));const w=rnd(pool.length?pool:WILD);G.usedWild.push(w.id);
- G.phase='wild';G.paused=0;G.wild={id:w.id,A:{votes:{},lock:null,pick:null},B:{votes:{},lock:null,pick:null},done:false};
- G.deadline=Date.now()+G.settings.wildSec*1000;L('Wild card: '+w.t,null,true,true);changed();
+ const team=T_(T).order;const live=team.filter(id=>G.players[id].conn);const pid=rnd(live.length?live:team);
+ G.phase='wild';G.paused=0;G.wild={id:w.id,T,pid,oi:null,done:false,anyAt:Date.now()+15000};
+ G.deadline=Date.now()+30000;L('Wild card for '+TEAMS[T].short+'. '+(G.players[pid]?.name||'')+' draws it.',null,true,true);changed();
 }
-function finishWild(){
- const w=WB[G.wild.id];if(G.wild.done)return;
- for(const T of ['A','B']){const s=G.wild[T];let i=s.lock;
-  if(i==null){const c=[0,0,0];Object.values(s.votes).forEach(v=>c[v]!=null&&c[v]++);const mx=Math.max(...c);i=mx>0?c.indexOf(mx):Math.floor(Math.random()*3);s.auto=true}
-  s.pick=i;applyFx(T,w.o[i].fx);T_(T).wild.push({id:w.id,pick:i,best:!!w.o[i].best});
-  L(TEAMS[T].short+' chose: '+w.o[i].t,T,true);
- }
- G.wild.done=true;G.deadline=0;changed();
+function drawWild(by){
+ const W=G.wild;if(!W||W.done)return;const w=WB[W.id];
+ const best=w.o.findIndex(o=>o.best),rest=w.o.map((o,i)=>i).filter(i=>i!==best);
+ const oi=Math.random()<.5?best:rnd(rest);W.oi=oi;W.by=by||null;W.done=true;G.deadline=0;
+ const o=w.o[oi];applyFx(W.T,o.fx);T_(W.T).wild.push({id:w.id,pick:oi,best:!!o.best});
+ L(TEAMS[W.T].short+' wild card, '+w.t+': '+(o.best?'it helped':'it hurt')+'. '+fxText(o.fx)+'.',null,true,true);changed();
 }
+const finishWild=()=>drawWild(null);
 function applyFx(T,fx){const t=T_(T),E=other(T),o=occ(T);
  if(fx.rp){t.rp=Math.max(0,t.rp+fx.rp);if(fx.rp>0)t.rpEarned+=fx.rp}
  if(fx.staff)for(const r in fx.staff)t.staff[r]=Math.max(0,t.staff[r]+fx.staff[r]);
@@ -2840,8 +2841,7 @@ function viewFor(pid){
  const roster=t.order.map((id,i)=>({pid:id,name:G.players[id].name,roles:rolesOf(id),mra:i>=5,back:t.backing[id]||null,conn:!!G.players[id].conn}));
  const pk={},gp={},down={};for(const r of ROLES){pk[r]=G.phase==='battle'?picks(T,r):0;gp[r]=gap(T,r);down[r]=keyDown(T,r)}
  const acts={};for(const r in t.acts){const a=t.acts[r];acts[r]={by:G.players[a.by]?.name||'',lead:a.lead,cells:a.cells}}
- let wild=null;if(G.phase==='wild'&&G.wild){const w=G.wild,me=w[T];const tally=[0,0,0];Object.values(me.votes).forEach(v=>tally[v]!=null&&tally[v]++);
-  wild={id:w.id,done:w.done,tally,myVote:me.votes[pid]??null,lock:me.lock,pick:me.pick,auto:!!me.auto,enemyPick:w.done?w[E].pick:null}}
+ let wild=null;if(G.phase==='wild'&&G.wild){const w=G.wild;wild={T:w.T,drawer:G.players[w.pid]?.name||'',me:w.pid===pid,mine:w.T===T,anyAt:w.anyAt,done:w.done,id:w.done?w.id:null,oi:w.oi}}
  return{now:Date.now(),code:G.code,phase:G.phase,round:G.round,settings:G.settings,deadline:G.deadline,paused:G.paused,
   me:{pid,name:p.name,team:T,roles:rolesOf(pid),mra:isMra(pid),back:t.backing[pid]||null},
   team:{intent:t.intent,staff:t.staff,rp:t.rp,rpEarned:t.rpEarned,planRP:t.planRP,placed:t.placed,inc:t.inc,roster,acts,focus:t.focus,scans:t.scans.slice(-12),reveals:t.reveals,picks:pk,gap:gp,down,cur:t.cur,next:t.next,lost:t.stats.lost},
@@ -2873,7 +2873,7 @@ function renderHost(){
  if(ph==='lobby'){
   const url=joinURL(G.code);
   body='<div class="wrap"><div class="hgrid" style="align-items:start"><div class="card"><h2>Join on your phone</h2><p class="mut">Scan the code, or open this page and type the join code.</p><div class="row" style="gap:24px;align-items:center"><div class="qr">'+qrSVG(url)+'</div><div><div class="code">'+esc(G.code)+'</div><p class="xs mut" style="word-break:break-all;max-width:360px">'+esc(url)+'</p><button id="copyUrl">Copy join link</button></div></div></div>'+
-  '<div><div class="card"><h2>'+ic('card')+' How it plays</h2><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li><b>Phase I, plan (10 min):</b> each commander publishes intent and staffs 4 sections with 170 personnel. Leads place their own facilities on a 10×10 base. Good planning earns Readiness Points.</li><li><b>Phase II, Battle-Base:</b> every round, all four leads act at once. Air Ops strikes twice, C2 & ISR scans, Security shields, Logistics repairs. The commander spends Readiness Points to focus a section.</li><li><b>Mission Ready Airmen</b> (players 6 to 10) back a lead. A backed lead has no manning gap, and an MRA can act if the lead doesn\'t.</li><li><b>Wild cards</b> ('+(G.settings.wildEvery?'every '+G.settings.wildEvery+' rounds':'at random')+') put a leadership decision in front of each commander. Every choice helps or hurts the team.</li><li>Losing a key facility (Runway, Comm Building, Security Tower, Fuel Storage, Command Center) takes that section out until Logistics repairs it.</li></ol></div>'+
+  '<div><div class="card"><h2>'+ic('card')+' How it plays</h2><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li><b>Phase I, plan (10 min):</b> each commander publishes intent and staffs 4 sections with 170 personnel. Leads place their own facilities on a 10×10 base. Good planning earns Readiness Points.</li><li><b>Phase II, Battle-Base:</b> every round, all four leads act at once. Air Ops strikes twice, C2 & ISR scans, Security shields, Logistics repairs. The commander spends Readiness Points to focus a section.</li><li><b>Mission Ready Airmen</b> (players 6 to 10) back a lead. A backed lead has no manning gap, and an MRA can act if the lead doesn\'t.</li><li><b>Wild cards</b> ('+(G.settings.wildEvery?'every '+G.settings.wildEvery+' rounds':'at random')+') go to one team at a time. A random player on that team draws it, and it helps or hinders.</li><li>Losing a key facility (Runway, Comm Building, Security Tower, Fuel Storage, Command Center) takes that section out until Logistics repairs it.</li></ol></div>'+
   '<div class="hgrid" style="margin-top:16px">'+['A','B'].map(T=>'<div class="teamcol t'+T+'"><div class="hd band">'+mascot(T,'hm')+'<h3>'+emb(T)+' '+TEAMS[T].name+'</h3><span class="sm">'+T_(T).order.length+' of 10 players</span></div><div class="bd">'+rosterHTML(T)+'</div></div>').join('')+'</div></div></div>'+
   '<div class="card" style="margin-top:16px"><div class="row"><b>Settings</b>'+setHTML('rounds','Rounds',[6,8,10,12,15,20,25])+setHTML('roundSec','Seconds per round',[45,60,75,90,120])+setHTML('wildEvery','Wild cards',[[2,'Every 2 rounds'],[3,'Every 3 rounds'],[4,'Every 4 rounds'],[0,'Random']])+setHTML('planMin','Planning minutes',[5,8,10,15,20])+'<button id="shuf">Shuffle roles</button></div><p class="xs mut" style="margin:8px 0 0">Roles go in join order: 1st Commander, then Air Ops, C2 & ISR, Security, Logistics; everyone after is a Mission Ready Airman. With fewer than 5 players, people hold more than one role. Tap a name below to move that player to the other team.</p><div class="row" style="margin-top:8px">'+Object.values(G.players).map(p=>'<button class="sm mv t'+p.team+'" data-pid="'+esc(p.pid)+'" style="border-color:var(--t)">'+esc(p.name)+' ⇄</button>').join('')+'</div></div></div>';
  }else if(ph==='plan'){
@@ -2898,19 +2898,18 @@ function ctrlHTML(){const ph=G.phase;let b='';
  if(ph==='lobby')b='<button class="pri" data-c="plan" '+(T_('A').order.length&&T_('B').order.length?'':'disabled')+'>Start planning</button>';
  if(ph==='plan')b='<button class="pri" data-c="battle">Start Battle-Base</button>';
  if(ph==='battle')b='<button data-c="pause">'+(G.paused?'Resume':'Pause')+'</button><button class="pri" data-c="resolve">Resolve round now</button>';
- if(ph==='wild')b=G.wild&&G.wild.done?'<button class="pri" data-c="next">Next round</button>':'<button data-c="pause">'+(G.paused?'Resume':'Pause')+'</button><button class="pri" data-c="wfin">Reveal decisions</button>';
+ if(ph==='wild')b=G.wild&&G.wild.done?'<button class="pri" data-c="next">Next round</button>':'<button data-c="pause">'+(G.paused?'Resume':'Pause')+'</button><button class="pri" data-c="wfin">Draw it now</button>';
  if(ph==='over')b='<button data-c="new">New game</button>';
  if(ph!=='lobby'&&ph!=='over')b+='<button data-c="end">End game</button>';
  return'<div class="row">'+b+'</div>'}
-function wildHost(){const w=WB[G.wild.id],d=G.wild.done;
- return'<div class="wild"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><h2>'+esc(w.t)+'</h2><p style="font-size:19px;margin:8px 0 12px">'+esc(w.s)+'</p>'+
-  w.o.map((o,i)=>{const who=['A','B'].filter(T=>d&&G.wild[T].pick===i).map(T=>'<span class="tag t t'+T+'">'+TEAMS[T].short+'</span>').join(' ');
-   return'<div class="opt card '+(d&&o.best?'win':'')+'" style="padding:12px"><b>'+'ABC'[i]+'.</b> '+esc(o.t)+' '+who+(d?'<div class="sm mut" style="margin-top:6px">'+esc(o.d)+'</div><div class="sm" style="margin-top:4px;color:var(--warn)">Effect: '+esc(fxText(o.fx))+'</div>':'')+'</div>'}).join('')+
-  (d?'':'<p class="mut sm">'+['A','B'].map(T=>TEAMS[T].short+': '+(G.wild[T].lock!=null?'decided':'deciding')).join(' · ')+'</p>')+'</div>'}
+function outcomeHTML(id,oi,T){const w=WB[id],o=w.o[oi],help=!!o.best;
+ return'<div class="wild '+(help?'help':'hurt')+'"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><div class="row"><span class="tag t t'+T+'">'+esc(TEAMS[T].short)+'</span><span class="tag '+(help?'ok':'bad')+'">'+(help?'Helps':'Hinders')+'</span></div><h2 style="margin-top:8px">'+esc(w.t)+'</h2><p style="margin:6px 0 10px">'+esc(w.s)+'</p><div class="card" style="padding:12px"><div class="xs mut">What the team did</div><b>'+esc(o.t)+'</b><div class="sm mut" style="margin-top:6px">'+esc(o.d)+'</div><div class="sm" style="margin-top:6px;color:var(--warn)">Effect: '+esc(fxText(o.fx))+'</div></div></div>'}
+function wildHost(){const W=G.wild;if(W.done)return outcomeHTML(W.id,W.oi,W.T);
+ return'<div class="wild"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><span class="tag t t'+W.T+'">'+esc(TEAMS[W.T].name)+'</span><h2 style="margin-top:8px">Wild card</h2><p style="font-size:19px;margin:8px 0">'+esc(G.players[W.pid]?.name||'A player')+' is drawing a card for '+esc(TEAMS[W.T].short)+'. It will help or hinder the team.</p><p class="sm mut">It draws itself when the timer runs out.</p></div>'}
 function overHost(){const sA=score('A'),sB=score('B');const win=G.winner;
  const col=T=>{const s=T==='A'?sA:sB,t=T_(T);return'<div class="teamcol t'+T+'"><div class="hd band">'+mascot(T,'hm'+(win===T?' bob':''))+'<h3>'+emb(T)+' '+TEAMS[T].name+(win===T?' wins!':'')+'</h3></div><div class="bd"><div class="score">'+s.total+'</div><p class="xs mut">'+s.intact+' intact tiles × 10 + '+s.rp+' Readiness Points earned × 5'+(s.bonus?' + 50 for taking down every enemy facility':'')+'</p><div class="stat" style="margin-top:10px">'+
-  [['Strikes / hits',t.stats.strikes+' / '+t.stats.hits],['ISR scans',t.stats.scans],['Strikes blocked by shields',t.stats.blocked],['Tiles repaired',t.stats.repairs],['Actions taken by MRAs',t.stats.mraActs],['Actions lost to manning gaps',t.stats.gapFails],['Wild cards: best call',t.wild.filter(x=>x.best).length+' of '+t.wild.length],['Planning RP',t.planRP.length+' of 4']].map(([a,b])=>'<span>'+a+'</span><b>'+b+'</b>').join('')+'</div></div></div>'};
- return'<div class="hgrid">'+col('A')+col('B')+'</div><div class="card" style="margin-top:16px"><h3>Debrief questions</h3><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li>Did every lead know the commander\'s intent well enough to act without being told how? Where did that show?</li><li>When a key facility went down, who stepped in? That is disciplined initiative and MRA in action.</li><li>Which wild card decisions showed unity of effort, civil support or prudent risk? Which didn\'t, and why?</li><li>How did dispersing (or concentrating) your facilities change what the enemy could find? Connect it to ACE.</li><li>Which JADO principle did your team use most: concentration, information sharing, delegation, or risk mitigation?</li></ol></div>'}
+  [['Strikes / hits',t.stats.strikes+' / '+t.stats.hits],['ISR scans',t.stats.scans],['Strikes blocked by shields',t.stats.blocked],['Tiles repaired',t.stats.repairs],['Actions taken by MRAs',t.stats.mraActs],['Actions lost to manning gaps',t.stats.gapFails],['Wild cards: helped / drawn',t.wild.filter(x=>x.best).length+' / '+t.wild.length],['Planning RP',t.planRP.length+' of 4']].map(([a,b])=>'<span>'+a+'</span><b>'+b+'</b>').join('')+'</div></div></div>'};
+ return'<div class="hgrid">'+col('A')+col('B')+'</div><div class="card" style="margin-top:16px"><h3>Debrief questions</h3><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li>Did every lead know the commander\'s intent well enough to act without being told how? Where did that show?</li><li>When a key facility went down, who stepped in? That is disciplined initiative and MRA in action.</li><li>Look back at the wild cards. Which outcomes showed unity of effort, civil support or prudent risk, and what made the ones that hurt go wrong?</li><li>How did dispersing (or concentrating) your facilities change what the enemy could find? Connect it to ACE.</li><li>Which JADO principle did your team use most: concentration, information sharing, delegation, or risk mitigation?</li></ol></div>'}
 function qrSVG(url){try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return''}}
 $('#host').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;
  if(b.id==='copyUrl'){navigator.clipboard?.writeText(joinURL(G.code)).then(()=>toast('Link copied'),()=>toast('Copy failed'));return}
@@ -2998,7 +2997,7 @@ function renderPlay(){
  ptick();
 }
 function roleBrief(){const rs=V.me.roles;const B={
- cmd:'You set the intent and staff the sections. In battle you spend Readiness Points to focus one section, and you make the call on wild cards. Say what and why, not how.',
+ cmd:'You set the intent and staff the sections. In battle you spend Readiness Points to focus one section, Say what and why, not how.',
  air:'You strike the enemy base. If your Runway is destroyed you can\'t launch until Logistics repairs it.',
  est:'You run C2 and ISR: scan 3×3 areas of the enemy base and tell Air Ops where to strike. Your key facility is the Comm Building.',
  sec:'You shield your own facilities before strikes land. Your key facility is the Security Tower.',
@@ -3045,15 +3044,13 @@ function cmdBattle(){const tm=V.team;const down=tm.down.cmd,stood=tm.cur.skip.al
  return'<div class="act"><h3>'+ic('star')+' Command</h3>'+(down?'<p style="color:#ff9a90">Command Center destroyed. Your leads act on your intent until Logistics repairs it.</p>':stood?'<p style="color:#ff9a90">You\'re away from command this round.</p>':
  '<p class="sm mut">Focus (1 RP): the chosen section gets one extra action this round. That\'s Concentration.</p><div class="row">'+['air','est','sec','log'].map(r=>'<button class="sm '+(tm.focus===r?'sel':'')+'" data-focus="'+r+'" '+(!tm.focus&&tm.rp<1?'disabled':'')+'>'+ic(RI[r])+' '+ROLE[r].s+'</button>').join('')+(tm.focus?'<button class="sm" data-focus="">Cancel focus</button>':'')+'</div>')+
  '<p class="sm mut" style="margin-top:10px">MRA reserve: <b>'+tm.staff.res+'</b>. Commit 5 to a section:</p><div class="row">'+['air','est','sec','log'].map(r=>'<button class="sm" data-commit="'+r+'" '+(tm.staff.res<5?'disabled':'')+'>'+ROLE[r].s+' '+tm.staff[r]+(tm.staff[r]<ROLE[r].min?' ⚠':'')+'</button>').join('')+'</div></div>'}
-function wildP(){const w=WB[V.wild.id],W=V.wild,isCmd=V.me.roles.includes('cmd');
- let h='<div class="wild"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><div class="xs mut">Wild card</div><h2>'+esc(w.t)+'</h2><p>'+esc(w.s)+'</p>';
- h+=w.o.map((o,i)=>{const chosen=W.done?W.pick===i:W.lock===i;return'<button class="opt '+((W.myVote===i&&!W.done)?'sel':'')+(W.done&&o.best?' win':'')+'" data-w="'+i+'" '+(W.done||W.lock!=null?'disabled':'')+'><b>'+'ABC'[i]+'.</b> '+esc(o.t)+(W.done?'':' <span class="tag">'+W.tally[i]+' vote'+(W.tally[i]===1?'':'s')+'</span>')+(chosen?' <span class="tag t t'+V.me.team+'">Our call</span>':'')+(W.done&&W.enemyPick===i?' <span class="tag t t'+other(V.me.team)+'">Enemy\'s call</span>':'')+(W.done?'<div class="sm mut" style="margin-top:4px">'+esc(o.d)+'</div><div class="sm" style="margin-top:2px;color:var(--warn)">Effect: '+esc(fxText(o.fx))+'</div>':'')+'</button>'}).join('');
- if(!W.done)h+='<p class="sm">'+(W.lock!=null?'Your commander has decided. Waiting for the other team.':isCmd?'Your team is voting. Tap an option to make the final call.':'Tap to tell your commander what you\'d do. The commander makes the final call.')+'</p>';
- else h+='<p class="sm">'+(W.auto?'No final call was made, so the team vote decided. ':'')+'The next round starts when the instructor is ready.</p>';
- return h+'</div>'}
+function wildP(){const W=V.wild;
+ if(W.done)return outcomeHTML(W.id,W.oi,W.T)+'<p class="sm">The next round starts when the instructor is ready.</p>';
+ const canDraw=W.me||(W.mine&&Date.now()+off>=W.anyAt);
+ return'<div class="wild"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><span class="tag t t'+W.T+'">'+esc(TEAMS[W.T].name)+'</span><h2 style="margin-top:8px">'+(W.me?'You drew the wild card!':'Wild card')+'</h2><p>'+(W.me?'Tap to see what happens to your team. It will help or hinder.':W.mine?esc(W.drawer)+' is drawing a wild card for your team.':esc(W.drawer)+' is drawing a wild card for '+esc(TEAMS[W.T].short)+'.')+'</p>'+(canDraw?'<button class="pri" data-wdraw="1" style="width:100%;min-height:64px;font-size:20px">'+ic('card')+' Draw the card</button>':'')+'</div>'}
 function overP(){const s=V.scores,T=V.me.team;const w=V.winner;
  return(w!=='tie'?'<div class="welcome">'+mascot(w,'big bob')+'</div>':'')+'<h2>'+(w==='tie'?'It\'s a tie':w===T?TEAMS[T].short+' wins':TEAMS[other(T)].short+' wins')+'</h2><div class="row" style="margin:12px 0">'+['A','B'].map(t=>'<div class="card t'+t+' grow" style="border-color:var(--t)"><div class="sm">'+TEAMS[t].short+'</div><div class="score">'+s[t].total+'</div></div>').join('')+'</div><p class="sm mut">Score: intact tiles × 10, plus Readiness Points earned × 5, plus 50 for destroying every enemy facility.</p><h3 style="margin-top:12px">The enemy base, revealed</h3>'+playerBoard('enemy',false)+'<h3 style="margin-top:12px">Your base</h3>'+playerBoard('own',false)}
-function ptick(){const el=$('#ptimer');if(el&&V)setTimerP(el,timeLeft())}
+function ptick(){const el=$('#ptimer');if(el&&V)setTimerP(el,timeLeft());if(V&&V.phase==='wild'&&V.wild&&!V.wild.done&&V.wild.mine&&!V.wild.me&&Date.now()+off>=V.wild.anyAt&&!$('[data-wdraw]'))renderPlay()}
 function setTimerP(el,ms){if(ms==null){el.textContent='';return}const s=Math.max(0,Math.ceil(ms/1000));el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');el.classList.toggle('low',s<=10)}
 setInterval(()=>{if(V)ptick()},500);
 $('#play').addEventListener('click',e=>{const b=e.target.closest('button,[data-actrole]');if(!b||!V)return;const d=b.dataset;
@@ -3070,7 +3067,7 @@ $('#play').addEventListener('click',e=>{const b=e.target.closest('button,[data-a
  if(d.submit){send({t:'act',r:d.submit,cells:ui.sel});toast(ROLE[d.submit].act+' submitted');ui.sel=[];return}
  if(d.pick){ui.act=d.pick;ui.sel=[];ui.tab=ROLE[d.pick].grid;renderPlay();return}
  if(d.tab){ui.tab=d.tab;renderPlay();return}
- if(d.w!=null){const isCmd=V.me.roles.includes('cmd');send({t:'wvote',i:+d.w,lock:isCmd?1:0});return}
+ if(d.wdraw){send({t:'wdraw'});return}
  if(d.actrole&&ui.act!==d.actrole){ui.act=d.actrole;ui.sel=[];ui.tab=ROLE[d.actrole].grid;renderPlay()}
 });
 $('#play').addEventListener('input',e=>{if(e.target.id==='itxt'&&ui.draft)ui.draft.text=e.target.value});
