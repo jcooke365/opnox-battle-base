@@ -4,7 +4,7 @@ A classroom leadership game for ALS Mission Week. Two nations of up to 10 player
 
 **Play:** open the GitHub Pages link for this repository on the projector computer and tap **Host a game**. Students scan the QR code.
 
-The whole game is `index.html`. The instructor's browser runs the game, and phones connect to it directly through the free PeerJS service, so there's no server or account to set up.
+The whole game is `index.html`. The instructor's browser runs the game, and phones talk to it through a free public relay (MQTT over secure WebSockets, with three backup servers), so there is no server or account to set up. Game messages pass through that public relay, so keep names to rank and last name.
 
 ## Run a session
 1. On the projector, tap **Host a game**.
@@ -13,4 +13,4 @@ The whole game is `index.html`. The instructor's browser runs the game, and phon
 4. **Start Battle-Base:** rounds resolve on the timer. A wild card comes up every 3 rounds.
 5. Debrief screen with scores, team stats and discussion questions.
 
-Test once on the classroom network before class. Some locked-down networks block the peer-to-peer connection; phones on cellular data usually work.
+Test once on the classroom network before class. If a network blocks the relay, phones on cellular data usually work.
