@@ -2658,7 +2658,7 @@ function surge(T,r){const t=T_(T);return r!=='cmd'&&t.staff[r]>=ROLE[r].min+ROLE
 function gap(T,r){const t=T_(T);return r!=='cmd'&&t.staff[r]<ROLE[r].min&&!Object.values(t.backing).includes(r)}
 
 function startHost(resume){
- if(resume){G=JSON.parse(ls.get('opnox-host'));for(const p of Object.values(G.players))p.conn=false}
+ if(resume){G=JSON.parse(ls.get('opnox-host'));for(const p of Object.values(G.players))p.conn=false;if(G.deadline&&!G.paused&&['battle','wild'].includes(G.phase))G.deadline=Math.max(G.deadline,Date.now()+30000);if(G.wild&&!G.wild.done)G.wild.anyAt=Math.max(G.wild.anyAt||0,Date.now()+15000)}
  else{G=newGame(makeCode())}
  showOnly('host');openNet();renderHost();setInterval(tick,400);
 }
@@ -2673,7 +2673,7 @@ function openNet(){
 }
 const hostSend=(pid,obj)=>pub(MQ,NS+G.code+'/p/'+pid,obj);
 let bcT=0;
-function changed(){hostSave();clearTimeout(bcT);bcT=setTimeout(()=>{renderHost();for(const pid in G.players){if(G.players[pid].conn)hostSend(pid,{t:'st',v:viewFor(pid)})}},60)}
+function changed(){hostSave();clearTimeout(bcT);bcT=setTimeout(()=>{renderHost();for(const pid in G.players){if(G.players[pid].conn)hostSend(pid,{t:'st',v:viewFor(pid)})}},120)}
 function onMsg(pid,m){
  if(!m||typeof m!=='object'||!pid)return;
  seen[pid]=Date.now();
@@ -2709,7 +2709,7 @@ function onMsg(pid,m){
   const pl={id:f.id,x:+m.x|0,y:+m.y|0,rot:m.rot?1:0};if(!fits(pl,t.placed,f.id))return;t.placed[f.id]=pl;break}
  case 'unplace':{if(G.phase!=='plan')return;const f=FB[m.id];if(f&&canPlace(pid,f))delete t.placed[f.id];break}
  case 'autoplace':{if(G.phase!=='plan')return;autoPlace(T,FAC.filter(f=>canPlace(pid,f)&&!t.placed[f.id]).map(f=>f.id));break}
- case 'back':{if(!ROLE[m.r]||m.r==='cmd'){delete t.backing[pid]}else t.backing[pid]=m.r;break}
+ case 'back':{if(!isMra(pid)&&rolesOf(pid).length)break;if(!ROLE[m.r]||m.r==='cmd'){delete t.backing[pid]}else t.backing[pid]=m.r;break}
  case 'focus':{
   if(G.phase!=='battle'||!mine.includes('cmd')||keyDown(T,'cmd'))return;
   if(t.cur.skip.all||t.cur.skip.cmd)return;
@@ -2733,11 +2733,12 @@ function onMsg(pid,m){
  changed();
 }
 function canPlace(pid,f){const p=G.players[pid];return rolesOf(pid).includes(f.r)||(!holder(p.team,f.r))}
-function autoPlace(T,ids){const t=T_(T);for(const id of ids){for(let a=0;a<400;a++){const f=FB[id],rot=Math.random()<.5?1:0;const pl={id,x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N),rot};if(fits(pl,t.placed,id)){t.placed[id]=pl;break}}}}
+function autoPlace(T,ids){const t=T_(T);for(const id of ids){for(let a=0;a<400;a++){const f=FB[id],rot=Math.random()<.5?1:0;const pl={id,x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N),rot};if(fits(pl,t.placed,id)){t.placed[id]=pl;break}}
+  if(!t.placed[id])scan:for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(const rot of [0,1]){const pl={id,x,y,rot};if(fits(pl,t.placed,id)){t.placed[id]=pl;break scan}}}}
 
 /* --- phases --- */
-function toPlan(){G.phase='plan';G.deadline=Date.now()+G.settings.planMin*60000;L('Planning phase started. Commanders: publish your intent and staffing. Leads: place your facilities.',null,true,true);changed()}
-function toBattle(){
+function toPlan(){if(G.phase!=='lobby'||!T_('A').order.length||!T_('B').order.length)return;G.phase='plan';G.deadline=Date.now()+G.settings.planMin*60000;L('Planning phase started. Commanders: publish your intent and staffing. Leads: place your facilities.',null,true,true);changed()}
+function toBattle(){if(G.phase!=='plan')return;G.phase='starting';
  for(const T of ['A','B']){const t=T_(T);
   const miss=FAC.filter(f=>!t.placed[f.id]).map(f=>f.id);if(miss.length){autoPlace(T,miss);t.autoPlaced=true}
   const pr=[];
@@ -2751,7 +2752,7 @@ function toBattle(){
  startRound();
 }
 function startRound(){
- G.round++;G.phase='battle';G.wild=null;G.paused=0;
+ G.round++;G.phase='battle';G.wild=null;G.paused=0;G.roundAt=Date.now();
  for(const T of ['A','B']){const t=T_(T);t.acts={};t.focus=null;t.cur=t.next;t.next={extra:0,skip:{},shield:0}}
  G.deadline=Date.now()+G.settings.roundSec*1000;L('Round '+G.round+' of '+G.settings.rounds+'.',null,true,true);changed();
 }
@@ -2778,7 +2779,7 @@ function resolve(){
    else if(o[k]){e.inc[k]='hit';t.stats.hits++;L(TEAMS[T].short+' strike on '+cn(k)+': HIT.',null,true)}
    else{if(!e.inc[k])e.inc[k]='miss';L(TEAMS[T].short+' strike on '+cn(k)+': miss.',null,true)}}
  }
- for(const T of ['A','B'])for(const f of FAC)if(dead(T,f.id)&&!before[T].includes(f.id)){T_(T).stats.lost.push(f.id);L(TEAMS[T].short+' lost the '+f.n+(f.key?' (key facility: '+(ROLE[f.r].s)+' is out until it\'s repaired)':'')+'.',null,true,true)}
+ for(const T of ['A','B'])for(const f of FAC)if(dead(T,f.id)&&!before[T].includes(f.id)){if(!T_(T).stats.lost.includes(f.id))T_(T).stats.lost.push(f.id);L(TEAMS[T].short+' lost the '+f.n+(f.key?' (key facility: '+(ROLE[f.r].s)+' is out until it\'s repaired)':'')+'.',null,true,true)}
  const allDead=T=>FAC.every(f=>dead(T,f.id));
  if(allDead('A')||allDead('B')){G.wipe=true;G.winner=allDead('A')&&allDead('B')?'tie':allDead('A')?'B':'A';return endGame()}
  if(G.round>=G.settings.rounds)return endGame();
@@ -2803,7 +2804,7 @@ function drawWild(by){
  const W=G.wild;if(!W||W.done)return;const w=WB[W.id];
  const best=w.o.findIndex(o=>o.best),rest=w.o.map((o,i)=>i).filter(i=>i!==best);
  const oi=Math.random()<.5?best:rnd(rest);W.oi=oi;W.by=by||null;W.done=true;G.deadline=0;
- const o=w.o[oi];applyFx(W.T,o.fx);T_(W.T).wild.push({id:w.id,pick:oi,best:!!o.best});
+ const o=w.o[oi];const pre=FAC.filter(f=>dead(W.T,f.id)).map(f=>f.id);applyFx(W.T,o.fx);for(const f of FAC)if(dead(W.T,f.id)&&!pre.includes(f.id)&&!T_(W.T).stats.lost.includes(f.id))T_(W.T).stats.lost.push(f.id);T_(W.T).wild.push({id:w.id,pick:oi,best:!!o.best});
  L(TEAMS[W.T].short+' wild card, '+w.t+': '+(o.best?'it helped':'it hurt')+'. '+fxText(o.fx)+'.',null,true,true);changed();
 }
 const finishWild=()=>drawWild(null);
@@ -2916,7 +2917,7 @@ $('#host').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.id==='copyUrl'){navigator.clipboard?.writeText(joinURL(G.code)).then(()=>toast('Link copied'),()=>toast('Copy failed'));return}
  if(b.id==='shuf'){for(const T of ['A','B'])T_(T).order=shuffle(T_(T).order);changed();return}
  if(b.classList.contains('mv')){const p=G.players[b.dataset.pid];if(!p)return;const to=other(p.team);if(T_(to).order.length>=10)return toast('That team is full');T_(p.team).order=T_(p.team).order.filter(x=>x!==p.pid);delete T_(p.team).backing[p.pid];p.team=to;T_(to).order.push(p.pid);changed();return}
- if(c==='plan')toPlan();else if(c==='battle')toBattle();else if(c==='resolve')resolve();else if(c==='pause')pause();else if(c==='wfin')finishWild();else if(c==='next')startRound();
+ if(c==='plan'){if(G.phase==='lobby')toPlan()}else if(c==='battle'){if(G.phase==='plan')toBattle()}else if(c==='resolve'){if(G.phase==='battle'&&Date.now()-(G.roundAt||0)>1500)resolve()}else if(c==='pause')pause();else if(c==='wfin'){if(G.phase==='wild')finishWild()}else if(c==='next'){if(G.phase==='wild'&&G.wild&&G.wild.done)startRound()}
  else if(c==='end'){if(b.dataset.sure){endGame()}else{b.dataset.sure=1;b.textContent='Tap again to end';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='End game'}},3000)}}
  else if(c==='new'){pub(MQ,NS+G.code+'/info',null,true);ls.del('opnox-host');location.href=location.pathname+location.search.replace(/([?&])join=[^&]*/,'')}
 });
@@ -2940,7 +2941,7 @@ function connect(){
  const code=ME.code;let gotInfo=false,infoT=0;
  const status=t=>{const h=$('#play .hdr .st');if(h&&V)h.textContent=t;else if(!V)$('#play').innerHTML='<div class="wrap"><h2>'+esc(t)+'</h2><p class="mut">Game code '+esc(code)+'. Keep this page open.</p></div>'};
  CM=mqOpen(fixed?Math.min(+QS.get('b')||0,BROKERS.length-1):0,(t,m)=>{
-  if(t===NS+code+'/info'){if(m&&m.code){gotInfo=true;clearTimeout(infoT);hello()}return}
+  if(t===NS+code+'/info'){if(m&&m.code){if(!gotInfo)setTimeout(()=>{if(!V)status('Found game '+code+', but the instructor\'s screen isn\'t answering. Make sure it\'s open and shows Online.')},12000);gotInfo=true;clearTimeout(infoT);hello()}return}
   if(!m||typeof m!=='object')return;
   if(m.t==='st'&&m.v){off=m.v.now-Date.now();if(V&&(V.round!==m.v.round||V.phase!==m.v.phase))ui.sel=[];V=m.v;renderPlay()}
   else if(m.t==='err'){CM.close();$('#play').innerHTML='<div class="wrap"><h2>Can\'t join</h2><p>'+esc(m.m)+'</p><button onclick="location.reload()">Try again</button></div>'}
