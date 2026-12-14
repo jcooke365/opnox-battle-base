@@ -64,6 +64,8 @@ button.c{min-height:0}
 .chip{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--pan2);border:1px solid var(--line)}
 .chip.ok{border-color:var(--ok);color:var(--ok)}
 .chip.bad{border-color:var(--red);color:#ff9a90}
+.scorebar{display:flex;gap:8px}.sb{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--pan2)}.sb b{font-family:'Saira Condensed',sans-serif;font-size:28px;line-height:1}.sb .sbn{font-weight:600;text-transform:uppercase;letter-spacing:.04em}.sb.lead{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn) inset}.sb .xs{display:block}
+.rep{border-left:4px solid var(--warn)}.rep ul{margin:6px 0 0;padding-left:18px}.rep li{margin:3px 0}.rep li.ok{color:var(--ok)}.rep li.bad{color:#ff9a90}
 .log{max-height:260px;overflow:auto;font-size:14px;display:grid;gap:4px}
 .log div{padding:4px 8px;border-left:3px solid var(--line)}
 .log .A{border-color:var(--A)}.log .B{border-color:var(--B)}.log .imp{font-weight:700}
@@ -2758,6 +2760,7 @@ function startRound(){
 }
 function resolve(){
  if(G.phase!=='battle')return;
+ const RP_=()=>({hit:[],miss:0,blk:0,dup:0,took:[],stopped:0,rep:[],lost:[],killed:[],gapFails:0});G.rep={round:G.round,A:RP_(),B:RP_()};
  const shields={},before={};
  for(const T of ['A','B'])before[T]=FAC.filter(f=>dead(T,f.id)).map(f=>f.id);
  for(const T of ['A','B']){const t=T_(T),o=occ(T);shields[T]=new Set();
@@ -2765,7 +2768,7 @@ function resolve(){
   for(const k of eff(T,'sec'))if(o[k]){shields[T].add(k)}
   for(const k of shuffle(intact).slice(0,t.cur.shield))shields[T].add(k);
   // repairs
-  for(const k of eff(T,'log')){if(t.inc[k]==='hit'&&o[k]&&(!keyDown(T,'log')||o[k]==='fuel')){t.inc[k]='rep';t.stats.repairs++;L('Logistics repaired '+cn(k)+' ('+FB[o[k]].n+').',T,false)}}
+  for(const k of eff(T,'log')){if(t.inc[k]==='hit'&&o[k]&&(!keyDown(T,'log')||o[k]==='fuel')){t.inc[k]='rep';t.stats.repairs++;G.rep[T].rep.push(k);L('Logistics repaired '+cn(k)+' ('+FB[o[k]].n+').',T,false)}}
  }
  for(const T of ['A','B']){const t=T_(T),E=other(T),e=T_(E),o=occ(E);
   for(const k of eff(T,'est')){const [x,y]=UK(k);let n=0;const tiles=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const kk=K(x+i,y+j);if(o[kk]&&e.inc[kk]!=='hit'){n++;tiles.push(kk)}}
@@ -2774,12 +2777,12 @@ function resolve(){
  }
  for(const T of ['A','B']){const t=T_(T),E=other(T),e=T_(E),o=occ(E);
   for(const k of eff(T,'air')){t.stats.strikes++;
-   if(shields[E].has(k)){e.inc[k]='blk';e.stats.blocked++;L(TEAMS[T].short+' strike on '+cn(k)+' was blocked by a shield.',null,true)}
-   else if(e.inc[k]==='hit'){L(TEAMS[T].short+' strike on '+cn(k)+' hit an already destroyed tile.',null,true)}
-   else if(o[k]){e.inc[k]='hit';t.stats.hits++;L(TEAMS[T].short+' strike on '+cn(k)+': HIT.',null,true)}
-   else{if(!e.inc[k])e.inc[k]='miss';L(TEAMS[T].short+' strike on '+cn(k)+': miss.',null,true)}}
+   if(shields[E].has(k)){e.inc[k]='blk';e.stats.blocked++;G.rep[T].blk++;G.rep[E].stopped++;L(TEAMS[T].short+' strike on '+cn(k)+' was blocked by a shield.',null,true)}
+   else if(e.inc[k]==='hit'){G.rep[T].dup++;L(TEAMS[T].short+' strike on '+cn(k)+' hit an already destroyed tile.',null,true)}
+   else if(o[k]){e.inc[k]='hit';t.stats.hits++;G.rep[T].hit.push(k);G.rep[E].took.push(k);L(TEAMS[T].short+' strike on '+cn(k)+': HIT.',null,true)}
+   else{if(!e.inc[k])e.inc[k]='miss';G.rep[T].miss++;L(TEAMS[T].short+' strike on '+cn(k)+': miss.',null,true)}}
  }
- for(const T of ['A','B'])for(const f of FAC)if(dead(T,f.id)&&!before[T].includes(f.id)){if(!T_(T).stats.lost.includes(f.id))T_(T).stats.lost.push(f.id);L(TEAMS[T].short+' lost the '+f.n+(f.key?' (key facility: '+(ROLE[f.r].s)+' is out until it\'s repaired)':'')+'.',null,true,true)}
+ for(const T of ['A','B'])for(const f of FAC)if(dead(T,f.id)&&!before[T].includes(f.id)){if(!T_(T).stats.lost.includes(f.id))T_(T).stats.lost.push(f.id);G.rep[T].lost.push(f.n);G.rep[other(T)].killed.push(f.n);L(TEAMS[T].short+' lost the '+f.n+(f.key?' (key facility: '+(ROLE[f.r].s)+' is out until it\'s repaired)':'')+'.',null,true,true)}
  const allDead=T=>FAC.every(f=>dead(T,f.id));
  if(allDead('A')||allDead('B')){G.wipe=true;G.winner=allDead('A')&&allDead('B')?'tie':allDead('A')?'B':'A';return endGame()}
  if(G.round>=G.settings.rounds)return endGame();
@@ -2789,7 +2792,7 @@ function resolve(){
 /* effective cells of a role after manning-gap rolls */
 function eff(T,r){const t=T_(T),a=t.acts[r];if(!a)return[];const n=picks(T,r);let cells=a.cells.slice(0,n);
  if(a.by&&!a.lead&&isMra(a.by))t.stats.mraActs++;
- if(gap(T,r)){cells=cells.filter(k=>{if(Math.random()<.35){t.stats.gapFails++;L('Manning gap: a '+ROLE[r].act.toLowerCase()+' at '+cn(k)+' did not happen. '+ROLE[r].s+' is under its minimum and no MRA is backing it.',T,false);return false}return true})}
+ if(gap(T,r)){cells=cells.filter(k=>{if(Math.random()<.35){t.stats.gapFails++;if(G.rep&&G.rep[T]&&G.rep.round===G.round)G.rep[T].gapFails++;L('Manning gap: a '+ROLE[r].act.toLowerCase()+' at '+cn(k)+' did not happen. '+ROLE[r].s+' is under its minimum and no MRA is backing it.',T,false);return false}return true})}
  if(t.focus===r&&a.cells.length>1)t.stats.focus++;
  return cells}
 function wildDue(){const e=G.settings.wildEvery;if(e>0)return G.round%e===0;return G.lastWild!==G.round-1&&Math.random()<0.33}
@@ -2848,7 +2851,7 @@ function viewFor(pid){
   me:{pid,name:p.name,team:T,roles:rolesOf(pid),mra:isMra(pid),back:t.backing[pid]||null},
   team:{intent:t.intent,staff:t.staff,rp:t.rp,rpEarned:t.rpEarned,planRP:t.planRP,placed:t.placed,inc:t.inc,roster,acts,focus:t.focus,scans:t.scans.slice(-12),reveals:t.reveals,picks:pk,gap:gp,surge:sg,down,cur:t.cur,next:t.next,lost:t.stats.lost},
   enemy:{inc:e.inc,lost:e.stats.lost,placed:G.phase==='over'?e.placed:null},
-  wild,winner:G.winner,scores:G.phase==='over'?{A:score('A'),B:score('B')}:null,
+  wild,winner:G.winner,scores:G.phase==='over'?{A:score('A'),B:score('B')}:null,rep:G.rep&&G.phase!=='plan'?Object.assign({round:G.rep.round},G.rep[T]):null,
   log:G.log.filter(l=>l.pub||l.team===T).slice(-25)}
 }
 
@@ -2870,7 +2873,7 @@ function renderHost(){
  if(!G)return;const el=$('#host');const ph=G.phase;
  const top='<div class="top"><div><div class="mut xs">Operation NOX: Battle-Base</div><div class="disp" style="font-size:28px">'+
   ({lobby:'Lobby',plan:'Phase I: Plan the FOL',battle:'Phase II: Round '+G.round+' of '+G.settings.rounds,wild:'Wild card',over:'Mission debrief'}[ph])+'</div></div>'+
-  '<div class="grow"></div><div class="tag">'+(G.online?'Online':'Connecting…')+'</div><div class="tag">Join code <b>'+esc(G.code)+'</b></div><div id="htimer" class="timer"></div>'+ctrlHTML()+'</div>';
+  '<div class="grow"></div>'+(['battle','wild','over'].includes(ph)?scoreBar():'')+'<div class="tag">'+(G.online?'Online':'Connecting…')+'</div><div class="tag">Join code <b>'+esc(G.code)+'</b></div><div id="htimer" class="timer"></div>'+ctrlHTML()+'</div>';
  let body='';
  if(ph==='lobby'){
   const url=joinURL(G.code);
@@ -2895,6 +2898,8 @@ function renderHost(){
  }
  el.innerHTML=top+body;tick();
 }
+function scoreBar(){const lead=(()=>{const a=score('A').total,b=score('B').total;return a===b?null:a>b?'A':'B'})();
+ return'<div class="scorebar">'+['A','B'].map(T=>{const s=score(T);return'<div class="sb t'+T+(lead===T?' lead':'')+'" title="'+s.intact+' intact tiles × 10 + '+s.rp+' RP × 5'+(s.bonus?' + 50':'')+'">'+emb(T)+'<span class="sbn">'+esc(TEAMS[T].short)+'</span><b>'+s.total+'</b><span class="xs mut">'+s.intact+' tiles · '+s.rp+' RP</span></div>'}).join('')+'</div>'}
 function setHTML(k,l,opts){return'<label class="sm row" style="gap:6px">'+l+'<select data-set="'+k+'" style="width:auto">'+opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return'<option value="'+v+'"'+(G.settings[k]===v?' selected':'')+'>'+t+'</option>'}).join('')+'</select></label>'}
 function ctrlHTML(){const ph=G.phase;let b='';
  if(ph==='lobby')b='<button class="pri" data-c="plan" '+(T_('A').order.length&&T_('B').order.length?'':'disabled')+'>Start planning</button>';
@@ -2943,7 +2948,7 @@ function connect(){
  CM=mqOpen(fixed?Math.min(+QS.get('b')||0,BROKERS.length-1):0,(t,m)=>{
   if(t===NS+code+'/info'){if(m&&m.code){if(!gotInfo)setTimeout(()=>{if(!V)status('Found game '+code+', but the instructor\'s screen isn\'t answering. Make sure it\'s open and shows Online.')},12000);gotInfo=true;clearTimeout(infoT);hello()}return}
   if(!m||typeof m!=='object')return;
-  if(m.t==='st'&&m.v){off=m.v.now-Date.now();if(V&&(V.round!==m.v.round||V.phase!==m.v.phase))ui.sel=[];V=m.v;renderPlay()}
+  if(m.t==='st'&&m.v){off=m.v.now-Date.now();if(V&&m.v.rep&&(!V.rep||V.rep.round!==m.v.rep.round)){const r=m.v.rep;toast('Round '+r.round+': '+(r.hit.length?r.hit.length+' hit'+(r.hit.length>1?'s':'')+' on the enemy':'no hits on the enemy')+(r.took.length?', '+r.took.length+' of ours hit':'')+(r.rep.length?', '+r.rep.length+' fixed':''));try{navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)&&navigator.vibrate(r.took.length?[120,60,120]:80)}catch(e){}}if(V&&(V.round!==m.v.round||V.phase!==m.v.phase))ui.sel=[];V=m.v;renderPlay()}
   else if(m.t==='err'){CM.close();$('#play').innerHTML='<div class="wrap"><h2>Can\'t join</h2><p>'+esc(m.m)+'</p><button onclick="location.reload()">Try again</button></div>'}
  },(st,h)=>{
   if(st==='up'){h.c.subscribe([NS+code+'/info',NS+code+'/p/'+ME.pid]);hello();status(V?'Connected':'Looking for game '+code+'…');
@@ -2990,14 +2995,28 @@ function renderPlay(){
   h+=placeBlock();
   h+=rosterP();
  }else if(ph==='battle'){
-  h+=intentBlock(true)+battleBlock()+rosterP();
- }else if(ph==='wild'){h+=wildP()}
+  h+=repCard()+intentBlock(true)+battleBlock()+rosterP();
+ }else if(ph==='wild'){h+=repCard()+wildP()}
+ else if(ph==='over'&&V.rep&&V.rep.round===V.round){h+=repCard()}
  else if(ph==='over'){h+=overP()}
  if(ph!=='lobby')h+='<details class="card" style="margin-top:12px"><summary><b>Team log</b></summary><div class="log" style="margin-top:8px">'+V.log.slice().reverse().map(l=>'<div class="'+(l.team||'')+(l.imp?' imp':'')+'">'+esc(l.txt)+'</div>').join('')+'</div></details>';
  el.innerHTML=h+'</div>';
  if(keep){const t=$('#itxt');if(t){t.focus();t.setSelectionRange(keep.s,keep.e)}}
  ptick();
 }
+function repCard(){const r=V.rep;if(!r)return'';const cl=a=>a.map(cn).join(', ');const it=[];
+ if(r.hit.length)it.push(['ok','Your strikes hit '+r.hit.length+' enemy tile'+(r.hit.length>1?'s':'')+': '+cl(r.hit)]);
+ if(r.killed.length)it.push(['ok','You destroyed their '+r.killed.join(', ')]);
+ if(r.miss)it.push(['','Strikes that missed: '+r.miss]);
+ if(r.blk)it.push(['bad','Strikes blocked by their shields: '+r.blk]);
+ if(r.dup)it.push(['','Strikes on tiles already destroyed: '+r.dup]);
+ if(r.took.length)it.push(['bad','The enemy hit '+r.took.length+' of your tiles: '+cl(r.took)]);
+ if(r.lost.length)it.push(['bad','You lost your '+r.lost.join(', ')]);
+ if(r.stopped)it.push(['ok','Your shields stopped '+r.stopped+' enemy strike'+(r.stopped>1?'s':'')]);
+ if(r.rep.length)it.push(['ok','Logistics fixed '+r.rep.length+' tile'+(r.rep.length>1?'s':'')+': '+cl(r.rep)]);
+ if(r.gapFails)it.push(['bad','Actions lost to a manning gap: '+r.gapFails]);
+ if(!it.length)it.push(['','No hits either way.']);
+ return'<div class="card rep"><h3>'+ic('radar')+' Round '+r.round+' report</h3><ul>'+it.map(([c,t])=>'<li class="'+c+'">'+esc(t)+'</li>').join('')+'</ul></div>'}
 function roleBrief(){const rs=V.me.roles;const B={
  cmd:'You set the intent and staff the sections. In battle you spend Readiness Points to focus one section, Say what and why, not how.',
  air:'You strike the enemy base. If your Runway is destroyed you can\'t launch until Logistics repairs it.',
