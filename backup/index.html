@@ -2650,8 +2650,8 @@ function canPlace(pid,f){const p=G.players[pid];return rolesOf(pid).includes(f.r
 function autoPlace(T,ids){const t=T_(T);for(const id of ids){for(let a=0;a<400;a++){const f=FB[id],rot=Math.random()<.5?1:0;const pl={id,x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N),rot};if(fits(pl,t.placed,id)){t.placed[id]=pl;break}}}}
 
 /* --- phases --- */
-function toPlan(){G.phase='plan';G.deadline=Date.now()+G.settings.planMin*60000;L('Planning phase started. Commanders: publish your intent and staffing. Leads: place your facilities.',null,true,true);changed()}
-function toBattle(){
+function toPlan(){if(G.phase!=='lobby')return;G.phase='plan';G.deadline=Date.now()+G.settings.planMin*60000;L('Planning phase started. Commanders: publish your intent and staffing. Leads: place your facilities.',null,true,true);changed()}
+function toBattle(){if(G.phase!=='plan')return;G.phase='starting';
  for(const T of ['A','B']){const t=T_(T);
   const miss=FAC.filter(f=>!t.placed[f.id]).map(f=>f.id);if(miss.length){autoPlace(T,miss);t.autoPlaced=true}
   const pr=[];
@@ -2665,7 +2665,7 @@ function toBattle(){
  startRound();
 }
 function startRound(){
- G.round++;G.phase='battle';G.wild=null;G.paused=0;
+ G.round++;G.phase='battle';G.wild=null;G.roundAt=Date.now();G.paused=0;
  for(const T of ['A','B']){const t=T_(T);t.acts={};t.focus=null;t.cur=t.next;t.next={extra:0,skip:{},shield:0}}
  G.deadline=Date.now()+G.settings.roundSec*1000;L('Round '+G.round+' of '+G.settings.rounds+'.',null,true,true);changed();
 }
@@ -2829,7 +2829,7 @@ $('#host').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.id==='copyUrl'){navigator.clipboard?.writeText(joinURL(G.code)).then(()=>toast('Link copied'),()=>toast('Copy failed'));return}
  if(b.id==='shuf'){for(const T of ['A','B'])T_(T).order=shuffle(T_(T).order);changed();return}
  if(b.classList.contains('mv')){const p=G.players[b.dataset.pid];if(!p)return;const to=other(p.team);if(T_(to).order.length>=10)return toast('That team is full');T_(p.team).order=T_(p.team).order.filter(x=>x!==p.pid);delete T_(p.team).backing[p.pid];p.team=to;T_(to).order.push(p.pid);changed();return}
- if(c==='plan')toPlan();else if(c==='battle')toBattle();else if(c==='resolve')resolve();else if(c==='pause')pause();else if(c==='wfin')finishWild();else if(c==='next')startRound();
+ if(c==='plan'){if(G.phase==='lobby')toPlan()}else if(c==='battle'){if(G.phase==='plan')toBattle()}else if(c==='resolve'){if(G.phase==='battle'&&Date.now()-(G.roundAt||0)>1500)resolve()}else if(c==='pause')pause();else if(c==='wfin'){if(G.phase==='wild')finishWild()}else if(c==='next'){if(G.phase==='wild'&&G.wild&&G.wild.done)startRound()}
  else if(c==='end'){if(b.dataset.sure){endGame()}else{b.dataset.sure=1;b.textContent='Tap again to end';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='End game'}},3000)}}
  else if(c==='new'){pub(MQ,NS+G.code+'/info',null,true);ls.del('opnox-host');location.href=location.pathname+location.search.replace(/([?&])join=[^&]*/,'')}
 });
