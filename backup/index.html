@@ -2694,7 +2694,7 @@ function resolve(){
  }
  for(const T of ['A','B'])for(const f of FAC)if(dead(T,f.id)&&!before[T].includes(f.id)){T_(T).stats.lost.push(f.id);L(TEAMS[T].short+' lost the '+f.n+(f.key?' (key facility: '+(ROLE[f.r].s)+' is out until it\'s repaired)':'')+'.',null,true,true)}
  const allDead=T=>FAC.every(f=>dead(T,f.id));
- if(allDead('A')||allDead('B')){G.winner=allDead('A')&&allDead('B')?'tie':allDead('A')?'B':'A';return endGame()}
+ if(allDead('A')||allDead('B')){G.wipe=true;G.winner=allDead('A')&&allDead('B')?'tie':allDead('A')?'B':'A';return endGame()}
  if(G.round>=G.settings.rounds)return endGame();
  if(G.round%G.settings.wildEvery===0)return startWild();
  startRound();
@@ -2731,7 +2731,7 @@ function applyFx(T,fx){const t=T_(T),E=other(T),o=occ(T);
  if(fx.damage){shuffle(intact()).slice(0,fx.damage).forEach(k=>{t.inc[k]='hit'})}
  if(fx.revealOwn){const e=T_(E);shuffle(intact()).slice(0,fx.revealOwn).forEach(k=>{if(!e.reveals.includes(k))e.reveals.push(k)})}
 }
-function score(T){const t=T_(T),o=occ(T);const intact=Object.keys(o).filter(k=>t.inc[k]!=='hit').length;return{intact,rp:t.rpEarned,bonus:G.winner===T?50:0,total:intact*10+t.rpEarned*5+(G.winner===T?50:0)}}
+function score(T){const t=T_(T),o=occ(T);const intact=Object.keys(o).filter(k=>t.inc[k]!=='hit').length;return{intact,rp:t.rpEarned,bonus:G.wipe&&G.winner===T?50:0,total:intact*10+t.rpEarned*5+(G.wipe&&G.winner===T?50:0)}}
 function endGame(){G.phase='over';G.deadline=0;
  if(!G.winner){const a=score('A').total,b=score('B').total;G.winner=a===b?'tie':a>b?'A':'B'}
  L('Operation complete.',null,true,true);changed()}
