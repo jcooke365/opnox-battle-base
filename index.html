@@ -2519,10 +2519,10 @@ const TEAMS={A:{name:'Nythera Kingdom',short:'Nythera'},B:{name:'Vornak Alliance
 const ROLES=['cmd','air','est','sec','log'];
 const ROLE={
  cmd:{n:'Air Task Force Commander',s:'Commander',key:'cmd',min:0},
- air:{n:'Air Operations lead',s:'Air Ops',key:'rwy',min:40,act:'Strike',grid:'enemy',how:'Pick squares on the enemy base to strike.'},
- est:{n:'Base Establishment lead (C2 & ISR)',s:'C2 & ISR',key:'com',min:30,act:'ISR scan',grid:'enemy',how:'Pick the centre of a 3×3 area on the enemy base. You learn how many intact enemy facility tiles are inside.'},
- sec:{n:'Base Security lead',s:'Security',key:'twr',min:35,act:'Shield',grid:'own',how:'Pick one of your own facility tiles. A strike on it this round is blocked.'},
- log:{n:'Logistics & Sustainment lead',s:'Logistics',key:'fuel',min:40,act:'Repair',grid:'own',how:'Pick a damaged tile on your base to restore it.'}
+ air:{n:'Air Operations lead',s:'Air Ops',key:'rwy',min:45,surge:20,sb:'+1 strike every round',act:'Strike',grid:'enemy',how:'Pick squares on the enemy base to strike.'},
+ est:{n:'Base Establishment lead (C2 & ISR)',s:'C2 & ISR',key:'com',min:30,surge:20,sb:'+1 ISR scan every round',act:'ISR scan',grid:'enemy',how:'Pick the centre of a 3×3 area on the enemy base. You learn how many intact enemy facility tiles are inside.'},
+ sec:{n:'Base Security lead',s:'Security',key:'twr',min:35,surge:20,sb:'+1 shield every round',act:'Shield',grid:'own',how:'Pick one of your own facility tiles. A strike on it this round is blocked.'},
+ log:{n:'Logistics & Sustainment lead',s:'Logistics',key:'fuel',min:40,surge:20,sb:'+1 repair every round',act:'Repair',grid:'own',how:'Pick a damaged tile on your base to restore it.'}
 };
 const FAC=[
  {id:'rwy',n:'Runway',w:5,h:1,r:'air',key:1},
@@ -2642,7 +2642,7 @@ const joinURL=code=>{const u=new URL(location.href);u.hash='';const q=new URLSea
    HOST
    ===================================================================== */
 let G=null, MQ=null; const seen={};
-function newTeam(){return{order:[],intent:{card:null,text:'',done:false},staff:{air:40,est:30,sec:35,log:40,res:25},placed:{},inc:{},rp:0,rpEarned:0,planRP:[],scans:[],reveals:[],acts:{},focus:null,backing:{},next:{extra:0,skip:{},shield:0},cur:{extra:0,skip:{},shield:0},autoPlaced:false,stats:{strikes:0,hits:0,scans:0,blocked:0,repairs:0,mraActs:0,gapFails:0,focus:0,lost:[]},wild:[]}}
+function newTeam(){return{order:[],intent:{card:null,text:'',done:false},staff:{air:45,est:30,sec:35,log:40,res:20},placed:{},inc:{},rp:0,rpEarned:0,planRP:[],scans:[],reveals:[],acts:{},focus:null,backing:{},next:{extra:0,skip:{},shield:0},cur:{extra:0,skip:{},shield:0},autoPlaced:false,stats:{strikes:0,hits:0,scans:0,blocked:0,repairs:0,mraActs:0,gapFails:0,focus:0,lost:[]},wild:[]}}
 function newGame(code){return{code,phase:'lobby',round:0,deadline:0,paused:0,settings:{rounds:10,roundSec:75,wildEvery:3,wildSec:75,planMin:10},players:{},teams:{A:newTeam(),B:newTeam()},log:[],usedWild:[],wild:null,winner:null,v:1}}
 const hostSave=()=>{if(G)ls.set('opnox-host',JSON.stringify(G))};
 const T_=T=>G.teams[T];
@@ -2653,7 +2653,8 @@ const occ=T=>{const m={};for(const id in T_(T).placed)facCells(T_(T).placed[id])
 const dead=(T,id)=>{const p=T_(T).placed[id];return p&&facCells(p).every(k=>T_(T).inc[k]==='hit')};
 const keyDown=(T,r)=>dead(T,ROLE[r].key);
 const L=(txt,team=null,pub=true,imp=false)=>{G.log.push({r:G.round,team,txt,pub,imp});if(G.log.length>300)G.log.shift()};
-function picks(T,r){const t=T_(T);if(t.cur.skip.all||t.cur.skip[r])return 0;if(r!=='log'&&keyDown(T,r))return 0;let n=r==='air'?2:1;if(t.focus===r)n++;if(r==='air'){n+=t.cur.extra;if(t.intent.card==='air'&&G.round%2===0)n++}if(r==='log'&&t.intent.card==='sus')n++;return n}
+function picks(T,r){const t=T_(T);if(t.cur.skip.all||t.cur.skip[r])return 0;if(r!=='log'&&keyDown(T,r))return 0;let n=r==='air'?2:1;if(t.focus===r)n++;if(surge(T,r))n++;if(r==='air'){n+=t.cur.extra;if(t.intent.card==='air'&&G.round%2===0)n++}if(r==='log'&&t.intent.card==='sus')n++;return n}
+function surge(T,r){const t=T_(T);return r!=='cmd'&&t.staff[r]>=ROLE[r].min+ROLE[r].surge}
 function gap(T,r){const t=T_(T);return r!=='cmd'&&t.staff[r]<ROLE[r].min&&!Object.values(t.backing).includes(r)}
 
 function startHost(resume){
@@ -2839,12 +2840,12 @@ function pause(){if(!G.deadline)return;if(G.paused){G.deadline=Date.now()+G.paus
 function viewFor(pid){
  const p=G.players[pid];if(!p)return null;const T=p.team,E=other(T),t=T_(T),e=T_(E);
  const roster=t.order.map((id,i)=>({pid:id,name:G.players[id].name,roles:rolesOf(id),mra:i>=5,back:t.backing[id]||null,conn:!!G.players[id].conn}));
- const pk={},gp={},down={};for(const r of ROLES){pk[r]=G.phase==='battle'?picks(T,r):0;gp[r]=gap(T,r);down[r]=keyDown(T,r)}
+ const pk={},gp={},down={};const sg={};for(const r of ROLES){pk[r]=G.phase==='battle'?picks(T,r):0;gp[r]=gap(T,r);sg[r]=surge(T,r);down[r]=keyDown(T,r)}
  const acts={};for(const r in t.acts){const a=t.acts[r];acts[r]={by:G.players[a.by]?.name||'',lead:a.lead,cells:a.cells}}
  let wild=null;if(G.phase==='wild'&&G.wild){const w=G.wild;wild={T:w.T,drawer:G.players[w.pid]?.name||'',me:w.pid===pid,mine:w.T===T,anyAt:w.anyAt,done:w.done,id:w.done?w.id:null,oi:w.oi}}
  return{now:Date.now(),code:G.code,phase:G.phase,round:G.round,settings:G.settings,deadline:G.deadline,paused:G.paused,
   me:{pid,name:p.name,team:T,roles:rolesOf(pid),mra:isMra(pid),back:t.backing[pid]||null},
-  team:{intent:t.intent,staff:t.staff,rp:t.rp,rpEarned:t.rpEarned,planRP:t.planRP,placed:t.placed,inc:t.inc,roster,acts,focus:t.focus,scans:t.scans.slice(-12),reveals:t.reveals,picks:pk,gap:gp,down,cur:t.cur,next:t.next,lost:t.stats.lost},
+  team:{intent:t.intent,staff:t.staff,rp:t.rp,rpEarned:t.rpEarned,planRP:t.planRP,placed:t.placed,inc:t.inc,roster,acts,focus:t.focus,scans:t.scans.slice(-12),reveals:t.reveals,picks:pk,gap:gp,surge:sg,down,cur:t.cur,next:t.next,lost:t.stats.lost},
   enemy:{inc:e.inc,lost:e.stats.lost,placed:G.phase==='over'?e.placed:null},
   wild,winner:G.winner,scores:G.phase==='over'?{A:score('A'),B:score('B')}:null,
   log:G.log.filter(l=>l.pub||l.team===T).slice(-25)}
@@ -2862,7 +2863,7 @@ function boardHTML(T,{reveal=false}={}){
 function rosterHTML(T){const t=T_(T);if(!t.order.length)return'<p class="mut sm">No one yet.</p>';
  return'<div class="roster">'+t.order.map((pid,i)=>{const p=G.players[pid],rs=rolesOf(pid);return'<div class="'+(p.conn?'':'off')+'"><span>'+esc(p.name)+'</span><span class="mut sm">'+(rs.length?rs.map(r=>ROLE[r].s).join(', '):'Mission Ready Airman')+'</span></div>'}).join('')+'</div>'}
 function statusChips(T){const t=T_(T);return'<div class="chips">'+['air','est','sec','log'].map(r=>{const a=t.acts[r],n=picks(T,r);
-  const cl=n===0?'bad':a?'ok':'';const lbl=ROLE[r].s+(n===0?(keyDown(T,r)?': facility down':': stood down'):a?': ready':': …')+(gap(T,r)?' (manning gap)':'');return'<span class="chip '+cl+'">'+ic(RI[r])+esc(lbl)+'</span>'}).join('')+
+  const cl=n===0?'bad':a?'ok':'';const lbl=ROLE[r].s+(n===0?(keyDown(T,r)?': facility down':': stood down'):a?': ready':': …')+(gap(T,r)?' (manning gap)':'')+(surge(T,r)?' (surge)':'');return'<span class="chip '+cl+'">'+ic(RI[r])+esc(lbl)+'</span>'}).join('')+
   (t.focus?'<span class="chip ok">Focus: '+ROLE[t.focus].s+'</span>':'')+'</div>'}
 function renderHost(){
  if(!G)return;const el=$('#host');const ph=G.phase;
@@ -2873,7 +2874,7 @@ function renderHost(){
  if(ph==='lobby'){
   const url=joinURL(G.code);
   body='<div class="wrap"><div class="hgrid" style="align-items:start"><div class="card"><h2>Join on your phone</h2><p class="mut">Scan the code, or open this page and type the join code.</p><div class="row" style="gap:24px;align-items:center"><div class="qr">'+qrSVG(url)+'</div><div><div class="code">'+esc(G.code)+'</div><p class="xs mut" style="word-break:break-all;max-width:360px">'+esc(url)+'</p><button id="copyUrl">Copy join link</button></div></div></div>'+
-  '<div><div class="card"><h2>'+ic('card')+' How it plays</h2><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li><b>Phase I, plan (10 min):</b> each commander publishes intent and staffs 4 sections with 170 personnel. Leads place their own facilities on a 10×10 base. Good planning earns Readiness Points.</li><li><b>Phase II, Battle-Base:</b> every round, all four leads act at once. Air Ops strikes twice, C2 & ISR scans, Security shields, Logistics repairs. The commander spends Readiness Points to focus a section.</li><li><b>Mission Ready Airmen</b> (players 6 to 10) back a lead. A backed lead has no manning gap, and an MRA can act if the lead doesn\'t.</li><li><b>Wild cards</b> ('+(G.settings.wildEvery?'every '+G.settings.wildEvery+' rounds':'at random')+') go to one team at a time. A random player on that team draws it, and it helps or hinders.</li><li>Losing a key facility (Runway, Comm Building, Security Tower, Fuel Storage, Command Center) takes that section out until Logistics repairs it.</li></ol></div>'+
+  '<div><div class="card"><h2>'+ic('card')+' How it plays</h2><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li><b>Phase I, plan (10 min):</b> each commander publishes intent and splits 170 personnel across 4 sections. There aren\'t enough to surge every section, so the commander has to prioritise. Leads place their own facilities on a 10×10 base. Good planning earns Readiness Points.</li><li><b>Phase II, Battle-Base:</b> every round, all four leads act at once. Air Ops strikes twice, C2 & ISR scans, Security shields, Logistics repairs. The commander spends Readiness Points to focus a section.</li><li><b>Mission Ready Airmen</b> (players 6 to 10) back a lead. A backed lead has no manning gap, and an MRA can act if the lead doesn\'t.</li><li><b>Wild cards</b> ('+(G.settings.wildEvery?'every '+G.settings.wildEvery+' rounds':'at random')+') go to one team at a time. A random player on that team draws it, and it helps or hinders.</li><li>Losing a key facility (Runway, Comm Building, Security Tower, Fuel Storage, Command Center) takes that section out until Logistics repairs it.</li></ol></div>'+
   '<div class="hgrid" style="margin-top:16px">'+['A','B'].map(T=>'<div class="teamcol t'+T+'"><div class="hd band">'+mascot(T,'hm')+'<h3>'+emb(T)+' '+TEAMS[T].name+'</h3><span class="sm">'+T_(T).order.length+' of 10 players</span></div><div class="bd">'+rosterHTML(T)+'</div></div>').join('')+'</div></div></div>'+
   '<div class="card" style="margin-top:16px"><div class="row"><b>Settings</b>'+setHTML('rounds','Rounds',[6,8,10,12,15,20,25])+setHTML('roundSec','Seconds per round',[45,60,75,90,120])+setHTML('wildEvery','Wild cards',[[2,'Every 2 rounds'],[3,'Every 3 rounds'],[4,'Every 4 rounds'],[0,'Random']])+setHTML('planMin','Planning minutes',[5,8,10,15,20])+'<button id="shuf">Shuffle roles</button></div><p class="xs mut" style="margin:8px 0 0">Roles go in join order: 1st Commander, then Air Ops, C2 & ISR, Security, Logistics; everyone after is a Mission Ready Airman. With fewer than 5 players, people hold more than one role. Tap a name below to move that player to the other team.</p><div class="row" style="margin-top:8px">'+Object.values(G.players).map(p=>'<button class="sm mv t'+p.team+'" data-pid="'+esc(p.pid)+'" style="border-color:var(--t)">'+esc(p.name)+' ⇄</button>').join('')+'</div></div></div>';
  }else if(ph==='plan'){
@@ -3013,8 +3014,9 @@ function cmdPlan(){
  return'<div class="act on" id="iform"><h3>Your commander\'s intent</h3><p class="sm mut">Pick a focus, then write the purpose, key tasks and end state in one or two sentences. Say what must happen, not how.</p>'+
  Object.entries(INTENTS).map(([k,v])=>'<button class="opt '+(d.card===k?'sel':'')+'" data-icard="'+k+'"><b>'+ic({air:'plane',isr:'radar',sus:'med'}[k])+' '+esc(v.t)+'</b><br><span class="sm mut">'+esc(v.d)+'</span></button>').join('')+
  '<textarea id="itxt" maxlength="280" placeholder="Example: Sustain the base and protect the people. Keep the runway open and every Airman accounted for. End state: FOL operating and civilians sheltered.">'+esc(d.text)+'</textarea>'+
- '<h3 style="margin-top:14px">Staffing: 170 personnel</h3><p class="sm mut">Every section has a minimum. Under it, that section\'s actions can fail. Personnel you don\'t assign stay in the MRA reserve, which you can commit later.</p>'+
- ['air','est','sec','log'].map(r=>'<div class="row" style="justify-content:space-between;margin:6px 0"><span>'+ROLE[r].s+' <span class="xs mut">min '+ROLE[r].min+'</span></span><div class="step"><button data-st="'+r+'" data-d="-5">−5</button><span class="v" style="color:'+(d.staff[r]<ROLE[r].min?'var(--red)':'inherit')+'">'+d.staff[r]+'</span><button data-st="'+r+'" data-d="5" '+(res<5?'disabled':'')+'>+5</button></div></div>').join('')+
+ '<h3 style="margin-top:14px">Staffing: 170 personnel</h3><p class="sm mut">You can\'t have everything. Meeting every minimum takes 150, which leaves 20: enough to <b>surge one section</b> (+20 above its minimum buys one extra action every round), or to keep a reserve for casualties. Surging two means running another section under its minimum, where its actions can fail. Choose what your intent needs most.</p>'+
+ ['air','est','sec','log'].map(r=>{const v=d.staff[r],mn=ROLE[r].min,sg=mn+ROLE[r].surge;const lv=v<mn?'<span class="tag bad">Gap: actions can fail</span>':v>=sg?'<span class="tag ok">Surge: '+ROLE[r].sb+'</span>':'<span class="tag">Manned'+(sg-v<=20?' · '+(sg-v)+' more to surge':'')+'</span>';
+  return'<div style="margin:8px 0;padding:8px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><span>'+ic(RI[r])+' <b>'+ROLE[r].s+'</b> <span class="xs mut">min '+mn+' · surge '+sg+'</span></span><div class="step"><button data-st="'+r+'" data-d="-5">−5</button><span class="v" style="color:'+(v<mn?'var(--red)':v>=sg?'var(--ok)':'inherit')+'">'+v+'</span><button data-st="'+r+'" data-d="5" '+(res<5?'disabled':'')+'>+5</button></div></div><div style="margin-top:4px">'+lv+'</div></div>'}).join('')+
  '<p><b>MRA reserve: '+res+'</b></p><button class="pri" id="ipub" style="width:100%">'+(tm.intent.done?'Update intent':'Publish intent to the team')+'</button></div>'}
 function myFacs(){const rs=V.me.roles,holders={};for(const p of V.team.roster)for(const r of p.roles)holders[r]=1;return FAC.filter(f=>rs.includes(f.r)||!holders[f.r])}
 function placeBlock(){const fs=myFacs();const pl=V.team.placed;
@@ -3032,7 +3034,7 @@ function battleBlock(){
   let st='';if(n===0)st=tm.down[r]?'<span style="color:#ff9a90">'+esc(FB[ROLE[r].key].n)+' destroyed. Logistics must repair it.</span>':'<span style="color:#ff9a90">Stood down this round.</span>';
   else if(a)st='<span style="color:var(--ok)">Submitted'+(a.by?' by '+esc(a.by):'')+': '+a.cells.map(cn).join(', ')+'</span>';
   if(r==='log'&&tm.down.log&&n)st+='<br><span class="sm" style="color:var(--warn)">Fuel Storage is down: you can only repair Fuel Storage tiles.</span>';
-  h+='<div class="act '+(on?'on':'')+'" data-actrole="'+r+'"><div class="row"><h3 class="grow">'+ic(RI[r])+' '+ROLE[r].act+(n>1?' ×'+n:'')+'</h3><span class="tag">'+ROLE[r].s+(lead?'':' (backing)')+'</span></div><p class="sm mut" style="margin:4px 0">'+ROLE[r].how+(tm.gap[r]?' <b style="color:var(--warn)">Manning gap: actions may fail unless an MRA backs this section.</b>':'')+'</p><div class="sm">'+st+'</div>'+
+  h+='<div class="act '+(on?'on':'')+'" data-actrole="'+r+'"><div class="row"><h3 class="grow">'+ic(RI[r])+' '+ROLE[r].act+(n>1?' ×'+n:'')+'</h3><span class="tag">'+ROLE[r].s+(lead?'':' (backing)')+'</span></div><p class="sm mut" style="margin:4px 0">'+ROLE[r].how+(tm.gap[r]?' <b style="color:var(--warn)">Manning gap: actions may fail unless an MRA backs this section.</b>':'')+(tm.surge[r]?' <b style="color:var(--ok)">Surge staffed: '+ROLE[r].sb+'.</b>':'')+'</p><div class="sm">'+st+'</div>'+
   (n>0&&on?'<p class="sm" style="margin:6px 0">Selected: '+(ui.sel.length?ui.sel.map(cn).join(', '):'none')+' ('+ui.sel.length+' of '+n+')</p><button class="pri" data-submit="'+r+'" '+(ui.sel.length?'':'disabled')+'>Submit '+ROLE[r].act.toLowerCase()+'</button>':(n>0?'<button data-pick="'+r+'">Select squares</button>':''))+'</div>'}
  const g=ui.act?ROLE[ui.act].grid:(ui.tab||'enemy');const tab=ui.tab||g;
  h+='<div class="tabs"><button class="'+(tab==='enemy'?'sel':'')+'" data-tab="enemy">Enemy base</button><button class="'+(tab==='own'?'sel':'')+'" data-tab="own">Our base</button></div>';
@@ -3043,7 +3045,7 @@ function battleBlock(){
 function cmdBattle(){const tm=V.team;const down=tm.down.cmd,stood=tm.cur.skip.all||tm.cur.skip.cmd;
  return'<div class="act"><h3>'+ic('star')+' Command</h3>'+(down?'<p style="color:#ff9a90">Command Center destroyed. Your leads act on your intent until Logistics repairs it.</p>':stood?'<p style="color:#ff9a90">You\'re away from command this round.</p>':
  '<p class="sm mut">Focus (1 RP): the chosen section gets one extra action this round. That\'s Concentration.</p><div class="row">'+['air','est','sec','log'].map(r=>'<button class="sm '+(tm.focus===r?'sel':'')+'" data-focus="'+r+'" '+(!tm.focus&&tm.rp<1?'disabled':'')+'>'+ic(RI[r])+' '+ROLE[r].s+'</button>').join('')+(tm.focus?'<button class="sm" data-focus="">Cancel focus</button>':'')+'</div>')+
- '<p class="sm mut" style="margin-top:10px">MRA reserve: <b>'+tm.staff.res+'</b>. Commit 5 to a section:</p><div class="row">'+['air','est','sec','log'].map(r=>'<button class="sm" data-commit="'+r+'" '+(tm.staff.res<5?'disabled':'')+'>'+ROLE[r].s+' '+tm.staff[r]+(tm.staff[r]<ROLE[r].min?' ⚠':'')+'</button>').join('')+'</div></div>'}
+ '<p class="sm mut" style="margin-top:10px">MRA reserve: <b>'+tm.staff.res+'</b>. Commit 5 to a section:</p><div class="row">'+['air','est','sec','log'].map(r=>'<button class="sm" data-commit="'+r+'" '+(tm.staff.res<5?'disabled':'')+'>'+ROLE[r].s+' '+tm.staff[r]+(tm.staff[r]<ROLE[r].min?' ⚠':'')+(tm.surge[r]?' ▲':'')+'</button>').join('')+'</div></div>'}
 function wildP(){const W=V.wild;
  if(W.done)return outcomeHTML(W.id,W.oi,W.T)+'<p class="sm">The next round starts when the instructor is ready.</p>';
  const canDraw=W.me||(W.mine&&Date.now()+off>=W.anyAt);
