@@ -189,7 +189,7 @@ button.pri:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
   <div class="card" style="margin-top:18px">
    <h3>Join a game</h3>
    <p class="mut sm" style="margin:4px 0 10px">Scan the QR code on the instructor's screen, or type the 4-letter code.</p>
-   <div class="row"><input id="jcode" maxlength="4" placeholder="Code" autocomplete="off" style="text-transform:uppercase;max-width:120px"><input id="jname" maxlength="18" placeholder="Your name (rank and last name)" autocomplete="off" class="grow"></div>
+   <div class="row"><input id="jcode" maxlength="6" placeholder="Code" autocomplete="off" style="text-transform:uppercase;max-width:120px"><input id="jname" maxlength="18" placeholder="Your name (rank and last name)" autocomplete="off" class="grow"></div>
    <p class="sm mut" style="margin:12px 0 6px">Team</p>
    <div class="flags">
     <button class="flag tA" data-team="A"><svg class="masc" viewBox="0 0 64 64"><use href="#m-robin"/></svg><span><b>Nythera Kingdom</b><span class="sm">Tradition, Culture, Progress</span></span></button>
@@ -3013,7 +3013,7 @@ const joinURL=code=>{const u=new URL(location.href);u.hash='';const q=new URLSea
 /* =====================================================================
    HOST
    ===================================================================== */
-let G=null, MQ=null; const seen={};
+let G=null, MQ=null, endArm=0, hostDefer=false; const seen={};
 function newTeam(){return{order:[],intent:{card:null,text:'',done:false},staff:{air:45,est:30,sec:35,log:40,res:20},placed:{},inc:{},rp:0,rpEarned:0,planRP:[],scans:[],reveals:[],acts:{},focus:null,backing:{},next:{extra:0,skip:{},shield:0},cur:{extra:0,skip:{},shield:0},autoPlaced:false,stats:{strikes:0,hits:0,scans:0,blocked:0,repairs:0,mraActs:0,gapFails:0,focus:0,lost:[]},wild:[]}}
 function newGame(code){return{code,phase:'lobby',round:0,deadline:0,paused:0,settings:{rounds:10,roundSec:75,wildEvery:3,wildSec:75,planMin:10},players:{},teams:{A:newTeam(),B:newTeam()},log:[],usedWild:[],wild:null,winner:null,v:1}}
 const hostSave=()=>{if(G)ls.set('opnox-host',JSON.stringify(G))};
@@ -3135,11 +3135,12 @@ function resolve(){
  const shields={},before={};
  for(const T of ['A','B'])before[T]=FAC.filter(f=>dead(T,f.id)).map(f=>f.id);
  for(const T of ['A','B']){const t=T_(T),o=occ(T);shields[T]=new Set();
-  const intact=Object.keys(o).filter(k=>t.inc[k]!=='hit');
-  for(const k of eff(T,'sec'))if(o[k]){shields[T].add(k)}
-  for(const k of shuffle(intact).slice(0,t.cur.shield))shields[T].add(k);
-  // repairs
+  // repairs first, so a tile fixed this round can also be shielded
   for(const k of eff(T,'log')){if(t.inc[k]==='hit'&&o[k]&&(!keyDown(T,'log')||o[k]==='fuel')){t.inc[k]='rep';t.stats.repairs++;G.rep[T].rep.push(k);L('Logistics repaired '+cn(k)+' ('+FB[o[k]].n+').',T,false)}}
+  // shields only protect tiles that are still standing (a shield on a destroyed tile used to bring it back)
+  const intact=Object.keys(o).filter(k=>t.inc[k]!=='hit');
+  for(const k of eff(T,'sec'))if(o[k]&&t.inc[k]!=='hit'){shields[T].add(k)}
+  for(const k of shuffle(intact.filter(k=>!shields[T].has(k))).slice(0,t.cur.shield))shields[T].add(k);
  }
  for(const T of ['A','B']){const t=T_(T),E=other(T),e=T_(E),o=occ(E);
   for(const k of eff(T,'est')){const [x,y]=UK(k);let n=0;const tiles=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const kk=K(x+i,y+j);if(o[kk]&&e.inc[kk]!=='hit'){n++;tiles.push(kk)}}
@@ -3260,6 +3261,7 @@ function statusChips(T){const t=T_(T);return'<div class="chips">'+['air','est','
   (t.focus?'<span class="chip ok">Focus: '+ROLE[t.focus].s+'</span>':'')+'</div>'}
 function renderHost(){
  if(!G)return;const el=$('#host');const ph=G.phase;
+ const fe=document.activeElement;if(fe&&fe.tagName==='SELECT'&&el.contains(fe)){hostDefer=true;return}hostDefer=false;
  const top='<div class="top"><div><div class="mut xs">Operation NOX: Battle-Base</div><div class="disp" style="font-size:28px">'+
   ({lobby:'Lobby',plan:'Phase I: Plan the FOL',battle:'Phase II: Round '+G.round+' of '+G.settings.rounds,wild:'Wild card',over:'Mission debrief'}[ph])+'</div></div>'+
   '<div class="grow"></div>'+(['battle','wild','over'].includes(ph)?scoreBar():'')+'<div class="tag">'+(G.online?'Online':'Connecting…')+'</div><div class="tag">Join code <b>'+esc(G.code)+'</b></div><div id="htimer" class="timer"></div>'+ctrlHTML()+'</div>';
@@ -3296,7 +3298,7 @@ function ctrlHTML(){const ph=G.phase;let b='';
  if(ph==='battle')b='<button data-c="pause">'+(G.paused?'Resume':'Pause')+'</button><button class="pri" data-c="resolve">Resolve round now</button>';
  if(ph==='wild')b=G.wild&&G.wild.done?'<button class="pri" data-c="next">Next round</button>':'<button data-c="pause">'+(G.paused?'Resume':'Pause')+'</button><button class="pri" data-c="wfin">Draw it now</button>';
  if(ph==='over')b='<button data-c="new">New game</button>';
- if(ph!=='lobby'&&ph!=='over')b+='<button data-c="end">End game</button>';
+ if(ph!=='lobby'&&ph!=='over')b+='<button data-c="end">'+(Date.now()-endArm<3000?'Tap again to end':'End game')+'</button>';
  return'<div class="row ctrls">'+b+'</div>'}
 function outcomeHTML(id,oi,T,note){const w=WB[id],o=w.o[oi],help=!!o.best;
  return'<div class="wild '+(help?'help':'hurt')+'"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><div class="row"><span class="tag t t'+T+'">'+esc(TEAMS[T].short)+'</span><span class="tag '+(help?'ok':'bad')+'">'+(help?'Helps':'Hinders')+'</span></div><h2 style="margin-top:8px">'+esc(w.t)+'</h2><p style="margin:6px 0 10px">'+esc(w.s)+'</p><div class="card" style="padding:12px"><div class="xs mut">What the team did</div><b>'+esc(o.t)+'</b><div class="sm mut" style="margin-top:6px">'+esc(o.d)+'</div><div class="sm" style="margin-top:6px;color:var(--warn)">Effect: '+esc(fxText(o.fx))+'</div>'+(note?'<div class="sm mut" style="margin-top:4px">'+esc(note)+'</div>':'')+'</div></div>'}
@@ -3312,10 +3314,11 @@ $('#host').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.id==='shuf'){for(const T of ['A','B'])T_(T).order=shuffle(T_(T).order);changed();return}
  if(b.classList.contains('mv')){const p=G.players[b.dataset.pid];if(!p)return;const to=other(p.team);if(T_(to).order.length>=10)return toast('That team is full');T_(p.team).order=T_(p.team).order.filter(x=>x!==p.pid);delete T_(p.team).backing[p.pid];p.team=to;T_(to).order.push(p.pid);changed();return}
  if(c==='plan'){if(G.phase==='lobby')toPlan()}else if(c==='battle'){if(G.phase==='plan')toBattle()}else if(c==='resolve'){if(G.phase==='battle'&&Date.now()-(G.roundAt||0)>1500)resolve()}else if(c==='pause')pause();else if(c==='wfin'){if(G.phase==='wild')finishWild()}else if(c==='next'){if(G.phase==='wild'&&G.wild&&G.wild.done)startRound()}
- else if(c==='end'){if(b.dataset.sure){endGame()}else{b.dataset.sure=1;b.textContent='Tap again to end';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='End game'}},3000)}}
+ else if(c==='end'){if(Date.now()-endArm<3000){endArm=0;endGame()}else{endArm=Date.now();renderHost();setTimeout(renderHost,3100)}}
  else if(c==='new'){pub(MQ,NS+G.code+'/info',null,true);ls.del('opnox-host');location.href=location.pathname+location.search.replace(/([?&])join=[^&]*/,'')}
 });
-$('#host').addEventListener('change',e=>{const s=e.target.dataset.set;if(s){G.settings[s]=+e.target.value;changed()}});
+$('#host').addEventListener('change',e=>{const s=e.target.dataset.set;if(s){G.settings[s]=+e.target.value;e.target.blur();changed()}});
+$('#host').addEventListener('focusout',()=>{if(hostDefer)setTimeout(()=>{if(hostDefer)renderHost()},0)});
 
 /* =====================================================================
    PLAYER (phone)
@@ -3372,7 +3375,7 @@ function playerBoard(kind,click){
 function timeLeft(){if(V.paused)return V.paused;return V.deadline?V.deadline-(Date.now()+off):null}
 function renderPlay(){
  if(!V)return;const T=V.me.team,tm=V.team;const el=$('#play');
- const ae=document.activeElement;const keep=ae&&ae.id==='itxt'?{s:ae.selectionStart,e:ae.selectionEnd}:null;
+ const openD=new Set([...el.querySelectorAll('details[open]')].map(d=>d.dataset.d));const ae=document.activeElement;const keep=ae&&ae.id==='itxt'?{s:ae.selectionStart,e:ae.selectionEnd}:null;
  const rs=V.me.roles;const roleTxt=rs.length?rs.map(r=>ROLE[r].s).join(' + '):'Mission Ready Airman';
  let h='<div class="hdr band t'+T+'">'+mascot(T)+'<div class="grow"><div class="disp" style="font-size:22px">'+esc(TEAMS[T].short)+' · '+esc(roleTxt)+'</div><div class="xs st">'+esc(V.me.name)+' · RP '+tm.rp+(V.phase==='battle'?' · Round '+V.round+'/'+V.settings.rounds:'')+'</div></div><div id="ptimer" class="timer"></div></div><div class="wrap">';
  const ph=V.phase;
@@ -3386,10 +3389,9 @@ function renderPlay(){
  }else if(ph==='battle'){
   h+=repCard()+intentBlock(true)+battleBlock()+rosterP();
  }else if(ph==='wild'){h+=repCard()+wildP()}
- else if(ph==='over'&&V.rep&&V.rep.round===V.round){h+=repCard()}
- else if(ph==='over'){h+=overP()}
- if(ph!=='lobby')h+='<details class="card" style="margin-top:12px"><summary><b>Team log</b></summary><div class="log" style="margin-top:8px">'+V.log.slice().reverse().map(l=>'<div class="'+(l.team||'')+(l.imp?' imp':'')+'">'+esc(l.txt)+'</div>').join('')+'</div></details>';
- el.innerHTML=h+'</div>';
+ else if(ph==='over'){h+=overP()+(V.rep&&V.rep.round===V.round?'<div style="margin-top:12px">'+repCard()+'</div>':'')}
+ if(ph!=='lobby')h+='<details data-d="log" class="card" style="margin-top:12px"><summary><b>Team log</b></summary><div class="log" style="margin-top:8px">'+V.log.slice().reverse().map(l=>'<div class="'+(l.team||'')+(l.imp?' imp':'')+'">'+esc(l.txt)+'</div>').join('')+'</div></details>';
+ el.innerHTML=h+'</div>';el.querySelectorAll('details[data-d]').forEach(d=>{if(openD.has(d.dataset.d))d.open=true});
  if(keep){const t=$('#itxt');if(t){t.focus();t.setSelectionRange(keep.s,keep.e)}}
  ptick();
 }
@@ -3414,7 +3416,7 @@ function roleBrief(){const rs=V.me.roles;const B={
  log:'You repair damaged tiles. If Fuel Storage goes down you can only repair Fuel Storage.'};
  if(!rs.length)return'<div class="card"><b>Mission Ready Airman.</b> Each round, pick a lead to back. A lead you back has no manning gap, and you can submit their action if they don\'t. That\'s disciplined initiative.</div>';
  return rs.map(r=>'<div class="card" style="margin:8px 0"><b>'+ROLE[r].n+'.</b> '+B[r]+'</div>').join('')}
-function rosterP(){return'<details class="card" style="margin-top:12px"><summary><b>Team roster</b></summary><div class="roster" style="margin-top:8px">'+V.team.roster.map(p=>'<div class="'+(p.conn?'':'off')+'"><span>'+esc(p.name)+(p.pid===V.me.pid?' (you)':'')+'</span><span class="mut sm">'+(p.roles.length?p.roles.map(r=>ROLE[r].s).join(', '):'MRA'+(p.back?' → '+ROLE[p.back].s:''))+'</span></div>').join('')+'</div></details>'}
+function rosterP(){return'<details data-d="roster" class="card" style="margin-top:12px"><summary><b>Team roster</b></summary><div class="roster" style="margin-top:8px">'+V.team.roster.map(p=>'<div class="'+(p.conn?'':'off')+'"><span>'+esc(p.name)+(p.pid===V.me.pid?' (you)':'')+'</span><span class="mut sm">'+(p.roles.length?p.roles.map(r=>ROLE[r].s).join(', '):'MRA'+(p.back?' → '+ROLE[p.back].s:''))+'</span></div>').join('')+'</div></details>'}
 function intentBlock(short){const it=V.team.intent;if(!it.done)return short?'':'<div class="card"><b>Commander\'s intent:</b> <span class="mut">not published yet.</span></div>';
  return'<div class="card" style="margin-bottom:10px"><div class="xs mut">Commander\'s intent</div><b>'+esc(INTENTS[it.card]?.t||'')+'</b>'+(it.card?' <span class="sm mut">('+esc(INTENTS[it.card].d)+')</span>':'')+'<div>"'+esc(it.text)+'"</div></div>'}
 function cmdPlan(){
@@ -3491,6 +3493,11 @@ function cellTap(k,g){
   return}
  if(V.phase!=='battle'||!ui.act)return;const r=ui.act;if(ROLE[r].grid!==g){toast('This action uses '+(ROLE[r].grid==='own'?'your':'the enemy')+' base');return}
  const n=V.team.picks[r];if(!n)return;
+ if(!ui.sel.includes(k)&&(r==='sec'||r==='log')){let fid=null;for(const id in V.team.placed)if(facCells(V.team.placed[id]).includes(k))fid=id;const hit=V.team.inc[k]==='hit';
+  if(!fid)return toast('Pick one of your facility tiles');
+  if(r==='sec'&&hit)return toast('That tile is already destroyed. Shield one that is still standing.');
+  if(r==='log'&&!hit)return toast('That tile isn\'t damaged. Pick a damaged (burst) tile.');
+  if(r==='log'&&V.team.down.log&&fid!=='fuel')return toast('Fuel Storage is down: repair Fuel Storage first.')}
  if(ui.sel.includes(k))ui.sel=ui.sel.filter(z=>z!==k);else{if(ui.sel.length>=n)ui.sel.shift();ui.sel.push(k)}
  renderPlay();
 }
