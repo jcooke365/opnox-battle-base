@@ -10,7 +10,7 @@ The whole game is `index.html`. The instructor's browser runs the game, and phon
 1. On the projector, tap **Host a game**.
 2. Students scan the code, enter their name and pick Nythera or Vornak.
 3. **Start planning** (about 10 min): commanders publish intent and staff 170 personnel; leads place facilities.
-4. **Start Battle-Base:** rounds resolve on the timer. A wild card comes up every 3 rounds.
+4. **Start Battle-Base:** rounds resolve on the timer. A wild card (one of 100) comes up every 3 rounds by default.
 5. Debrief screen with scores, team stats and discussion questions.
 
 Test once on the classroom network before class. If a network blocks the relay, phones on cellular data usually work.

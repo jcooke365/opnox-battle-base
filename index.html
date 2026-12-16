@@ -2559,65 +2559,427 @@ const INTENTS={
 };
 const WILD=[
  {id:'civ',t:'100 more displaced civilians',s:'A convoy of 100 displaced civilians reaches your entry control point. Local relief agencies are on the way and want to set up a shelter next to your Dorms.',o:[
-  {t:'Turn them away. This is a military site and security comes first.',fx:{rp:-1,damage:1},d:'Supporting civilians is part of HHQ\'s end state. This is a non-adversarial task, and turning people away fails it. Unrest at the gate damaged a tile.'},
-  {t:'Let the relief agencies lead the shelter. Support them with space, water and medics.',fx:{rp:2,staff:{log:-10}},d:'Civil support: other agencies lead and the military supports. It costs 10 Logistics personnel, and the mission and the people both win.',best:1},
-  {t:'Run the whole shelter yourselves and put the agencies under your command.',fx:{staff:{log:-20}},d:'You can\'t command other agencies. That is unity of command thinking in an interagency setting, and it cost twice the people. Aim for unity of effort.'}]},
+  {t:'Let the relief agencies lead the shelter. Support them with space, water and medics.',fx:{rp:3,staff:{log:-10},res:15,repair:1},d:'Civil support: other agencies lead and the military supports. Grateful locals volunteered, adding 15 to your MRA reserve.',best:1},
+  {t:'Turn them away. This is a military site and security comes first.',fx:{rp:-2,damage:2,eRp:2},d:'Supporting civilians is part of HHQ\'s end state, and turning people away fails it. Unrest at the gate damaged two tiles and the enemy used the story.'},
+  {t:'Run the whole shelter yourselves and put the agencies under your command.',fx:{staff:{log:-20},skip:{est:1}},d:'You can\'t command other agencies. That is unity of command thinking in an interagency setting. Aim for unity of effort.'}]},
  {id:'comms',t:'Comms down',s:'The link to your Command Center drops for the next round. The leads can\'t reach the commander.',o:[
-  {t:'Leads hold all actions until comms come back.',fx:{skip:{all:1}},d:'Waiting for orders wasted a whole round. Mission command means acting on the commander\'s intent.'},
-  {t:'Leads keep acting on the commander\'s intent and report when comms return.',fx:{rp:2,skip:{cmd:1}},d:'Disciplined initiative inside the intent. Decentralized execution kept the base fighting.',best:1},
-  {t:'The commander runs to each section to give orders in person.',fx:{skip:{cmd:1,est:1}},d:'Centralizing every decision slowed the fight and pulled C2 & ISR off task.'}]},
+  {t:'Leads keep acting on the commander\'s intent and report when comms return.',fx:{rp:3,extra:2,shield:2},d:'Disciplined initiative inside the intent. Decentralized execution kept the base fighting harder than before.',best:1},
+  {t:'Leads hold all actions until comms come back.',fx:{skip:{all:1},rp:-1},d:'Waiting for orders wasted a whole round. Mission command means acting on the commander\'s intent.'},
+  {t:'The commander runs to each section to give orders in person.',fx:{skip:{cmd:2,est:1},eExtra:1},d:'Centralizing every decision slowed the fight for two rounds and pulled C2 & ISR off task.'}]},
  {id:'isr',t:'Enemy ISR overhead',s:'Intel reports an enemy reconnaissance aircraft tracking your flightline. Their next strikes will be better aimed.',o:[
-  {t:'Disperse aircraft and harden key facilities.',fx:{shield:3,rp:1},d:'ACE in action: dispersal complicates the enemy\'s targeting and increases survivability. You get 3 automatic shields next round.',best:1},
-  {t:'Pull everything onto the flightline so it\'s easier to guard.',fx:{revealOwn:2},d:'Concentrating at one fixed spot concentrates risk. Enemy ISR found two of your tiles.'},
-  {t:'Ignore it and keep striking.',fx:{revealOwn:1,extra:1},d:'Aggressive, but the risk was never identified or mitigated. The enemy found one of your tiles.'}]},
+  {t:'Disperse aircraft and harden key facilities.',fx:{shield:4,rp:2,eSkip:{est:1}},d:'ACE in action: dispersal complicates the enemy\'s targeting. Their ISR came home with nothing for a round.',best:1},
+  {t:'Pull everything onto the flightline so it\'s easier to guard.',fx:{revealOwn:3,eExtra:1},d:'Concentrating at one fixed spot concentrates risk. Enemy ISR found three of your tiles.'},
+  {t:'Ignore it and keep striking.',fx:{revealOwn:2,damage:1},d:'Aggressive, but the risk was never identified or mitigated. A long-range strike followed the recon flight.'}]},
  {id:'sick',t:'Illness in the Dorms',s:'15 Airmen in Air Operations are sick and off duty for the rest of the operation.',o:[
-  {t:'Commit Mission Ready Airmen from the reserve to cover the gap.',fx:{staff:{air:-15},reserve:{air:15},rp:1},d:'MRAs work outside their career field when the mission needs it. The reserve kept Air Ops manned.',best:1},
-  {t:'Pull 15 people from Base Security.',fx:{staff:{sec:-15}},d:'Robbing one section to fill another can open a new manning gap. Check Security\'s minimum.'},
-  {t:'Carry on short-handed.',fx:{staff:{air:-15}},d:'Air Ops may now be under its minimum, so strikes can fail. Record limitations and fix them.'}]},
- {id:'ally',t:'A coalition partner offers help',s:'A partner nation\'s air force offers a tanker sortie. You have no treaty with them, but they share your goal.',o:[
-  {t:'Accept and coordinate fully with them.',fx:{extra:2,rp:1},d:'A combined operation: working with other nations\' forces. Burden-sharing with partners extended your reach by 2 strikes.',best:1},
-  {t:'Decline. Only your own forces can be trusted.',fx:{skip:{air:1}},d:'You turned down free capability. Without partner tankers your jets sat on the ground for a round.'},
-  {t:'Accept, but share none of your plans.',fx:{extra:1},d:'Partial help. Without information sharing they can\'t act in synergy with you.'}]},
+  {t:'Commit Mission Ready Airmen from the reserve to cover the gap.',fx:{staff:{air:-15},reserve:{air:15},rp:2,res:10,shield:2,extra:1},d:'MRAs work outside their career field when the mission needs it. Medical cleared extra volunteers for the reserve too.',best:1},
+  {t:'Pull 15 people from Base Security.',fx:{staff:{sec:-15,air:-15},reserve:{air:15},damage:1},d:'Robbing one section to fill another opened a new manning gap in Security.'},
+  {t:'Carry on short-handed.',fx:{staff:{air:-15},skip:{air:1}},d:'Air Ops fell below its minimum and lost a whole round reorganizing. Record limitations and fix them.'}]},
+ {id:'ally',t:'A coalition partner offers help',s:'A partner nation\'s air force offers tanker and strike support. You have no treaty with them, but they share your goal.',o:[
+  {t:'Accept and coordinate fully with them.',fx:{hit:2,extra:1,rp:1},d:'A combined (multinational) operation. Shared targeting let partner jets destroy two enemy tiles.',best:1},
+  {t:'Decline. Only your own forces can be trusted.',fx:{skip:{air:1},eRp:2},d:'You turned down free capability, and the partner offered it to the other side instead.'},
+  {t:'Accept, but share none of your plans.',fx:{extra:1,damage:3},d:'Without information sharing the partner struck the wrong area and damaged three of your tiles. Fratricide is a coordination failure.'}]},
  {id:'pa',t:'Rumors online',s:'False posts claim your base is mistreating civilians. Local support is slipping.',o:[
-  {t:'Release accurate information through public affairs.',fx:{rp:2,revealEnemy:1},d:'The informational instrument of national power: share what you want known, protect what you don\'t. Local support returned, and a civilian tip revealed an enemy tile.',best:1},
-  {t:'Say nothing. It will blow over.',fx:{rp:-1,skip:{sec:1}},d:'Silence let the adversary own the story. Protests at the gate tied up Security for a round.'},
-  {t:'Post your full base layout to prove you have nothing to hide.',fx:{revealOwn:3,rp:1},d:'Good intent, bad OPSEC. Informational power also means protecting what others shouldn\'t know.'}]},
+  {t:'Release accurate information through public affairs.',fx:{rp:3,revealEnemy:1,shield:2},d:'The informational instrument of national power. Local support returned, and a civilian tip revealed an enemy tile.',best:1},
+  {t:'Say nothing. It will blow over.',fx:{rp:-2,skip:{sec:2},damage:1},d:'Silence let the adversary own the story. Protests at the gate tied up Security for two rounds, and a crowd damaged a tile.'},
+  {t:'Post your full base layout to prove you have nothing to hide.',fx:{revealOwn:4,rp:1},d:'Good intent, bad OPSEC. Informational power also means hiding what you don\'t want known.'}]},
  {id:'risk',t:'A volunteer for the night crew',s:'A newly promoted SSgt volunteers to lead the night repair crew. It\'s their first time leading.',o:[
-  {t:'Let them lead, and check in at the start and end of the shift.',fx:{repair:2,rp:1},d:'Accept prudent risk and build trust. Two tiles repaired overnight.',best:1},
-  {t:'The commander leads the repair crew personally.',fx:{repair:1,skip:{cmd:1}},d:'The work got done, but the commander left command for a round. Delegate authority.'},
-  {t:'Not tonight. Repairs wait until morning.',fx:{skip:{log:1}},d:'Zero risk, zero progress. Logistics sat idle for a round. Avoiding all risk can cost the mission.'}]},
- {id:'dipl',t:'A diplomatic channel opens',s:'HHQ reports that talks have opened with the other side. They ask you to hold strikes for one round as a sign of good faith.',o:[
-  {t:'Hold strikes for a round and use it to repair and fortify.',fx:{skip:{air:1},repair:1,shield:2,rp:2},d:'Diplomatic and military instruments working together. Following HHQ direction keeps unity of effort.',best:1},
-  {t:'Keep striking. The enemy can\'t be trusted.',fx:{rp:-2,extra:1},d:'One extra strike, but you went against HHQ. The tactical level serves operational and strategic goals, not the other way round.'},
-  {t:'Hold strikes, but move forces forward as a show of strength.',fx:{skip:{air:1},rp:1},d:'A show of force is a real signal, but it can undercut the talks. Partly right.'}]},
+  {t:'Let them lead, and check in at the start and end of the shift.',fx:{restore:1,rp:2},d:'Accept prudent risk and build trust. The night crew fully restored a facility.',best:1},
+  {t:'The commander leads the repair crew personally.',fx:{repair:1,skip:{cmd:2},rp:-1,staff:{log:-15},damage:1},d:'The work got done, but the commander left command for two rounds, and the shop they left behind fell apart. Delegate authority.'},
+  {t:'Not tonight. Repairs wait until morning.',fx:{skip:{log:2},damage:2},d:'Zero risk, zero progress. Logistics sat idle for two rounds while damage spread. Avoiding all risk can cost the mission.'}]},
+ {id:'dipl',t:'A diplomatic channel opens',s:'HHQ reports talks have opened with the other side. They ask you to hold strikes for one round as a sign of good faith.',o:[
+  {t:'Hold strikes for a round and use it to repair and fortify.',fx:{skip:{air:1},restore:1,shield:3,rp:2},d:'Diplomatic and military instruments working together. Following HHQ direction keeps unity of effort.',best:1},
+  {t:'Keep striking. The enemy can\'t be trusted.',fx:{rp:-3,eRp:3,extra:1},d:'You went against HHQ. The tactical level serves strategic goals, and the coalition rewarded the other side.'},
+  {t:'Hold strikes, but move forces forward as a show of strength.',fx:{skip:{air:1},revealOwn:2,eExtra:1},d:'A show of force is a real signal, but it undercut the talks and exposed your positions.'}]},
  {id:'fuel',t:'Fuel contamination',s:'Water was found in your fuel tanks. Aircraft shouldn\'t launch on this fuel.',o:[
-  {t:'Ground the jets for a round while Logistics filters the fuel.',fx:{skip:{air:1},rp:1,shield:1},d:'Safety first, and the sections coordinated instead of working alone.'},
-  {t:'Launch anyway. The mission can\'t wait.',fx:{extra:1,damage:2},d:'The risk was ignored, and accidents damaged two of your own tiles.'},
-  {t:'Request an emergency C-130 airlift of clean fuel.',fx:{rp:2,staff:{log:-5}},d:'Rapid Global Mobility: what you need, where you need it, fast. It cost 5 Logistics personnel to receive it.',best:1}]},
+  {t:'Request an emergency C-130 airlift of clean fuel.',fx:{rp:3,staff:{log:-5},extra:2},d:'Rapid Global Mobility: what you need, where you need it, fast. Jets launched with full tanks.',best:1},
+  {t:'Launch anyway. The mission can\'t wait.',fx:{extra:1,damage:3},d:'The risk was ignored, and accidents damaged three of your own tiles.'},
+  {t:'Ground the jets for two rounds and filter it yourselves.',fx:{skip:{air:2},shield:1},d:'Safe, but slow. Without reachback to the mobility system, Air Ops sat for two rounds.'}]},
  {id:'ecp',t:'Unknown vehicle at the gate',s:'A vehicle with no paperwork is waiting at your entry control point. The driver says they\'re from a relief agency.',o:[
-  {t:'Hold it, sweep it with K9 and verify with the agency.',fx:{rp:2,revealEnemy:1},d:'Base Security did its job: verify access without turning away a partner. The check also exposed an enemy observer and revealed an enemy tile.',best:1},
-  {t:'Wave it through. Relief agencies are on our side.',fx:{damage:2},d:'No verification. It wasn\'t who it said it was, and two tiles were damaged.'},
-  {t:'Fire warning shots to drive it off.',fx:{rp:-2,skip:{sec:1}},d:'Force without need breaks LOAC principles and damages trust with civilians. The investigation stood Security down for a round.'}]},
+  {t:'Hold it, sweep it with K9 and verify with the agency.',fx:{rp:2,revealEnemy:2,eSkip:{est:1}},d:'Base Security verified access without turning away a partner. It was an enemy observer, and their ISR lost a round.',best:1},
+  {t:'Wave it through. Relief agencies are on our side.',fx:{damage:3},d:'No verification. It wasn\'t who it said it was, and three tiles were damaged.'},
+  {t:'Fire warning shots to drive it off.',fx:{rp:-3,skip:{sec:1},eRp:1},d:'Force without need breaks LOAC principles and damages trust with civilians. The investigation stood Security down.'}]},
  {id:'joint',t:'The Army needs your runway',s:'A U.S. Army aviation unit asks to use your runway for medevac flights. The runway is also your strike asset.',o:[
-  {t:'Share the runway and deconflict the schedule.',fx:{rp:2,repair:1},d:'Joint operations: two or more U.S. branches working together under one plan. Army crews helped repair a tile.',best:1},
-  {t:'Refuse. The runway belongs to the Air Force.',fx:{rp:-1,skip:{est:1}},d:'Service rivalry over the mission. The Army stopped sharing intel, and C2 & ISR went dark for a round. Goldwater-Nichols exists so the branches work together.'},
-  {t:'Give them the runway full-time.',fx:{skip:{air:1},rp:1},d:'Generous, but you gave up your own mission for a round. Balance priorities.'}]},
+  {t:'Share the runway and deconflict the schedule.',fx:{rp:2,repair:2,revealEnemy:1},d:'Joint operations: two or more U.S. branches under one plan. Army crews repaired two tiles and shared intel.',best:1},
+  {t:'Refuse. The runway belongs to the Air Force.',fx:{rp:-2,skip:{est:2},eExtra:1},d:'Service rivalry over the mission. The Army stopped sharing intel and C2 & ISR went dark for two rounds. Goldwater-Nichols exists so the branches work together.'},
+  {t:'Give them the runway full-time.',fx:{skip:{air:2},eRp:1},d:'Generous, but you gave up your own mission for two rounds. Balance priorities.'}]},
  {id:'power',t:'Lights out',s:'A generator fails and half the base goes dark.',o:[
-  {t:'Mission Ready Airmen from other sections help fix it now.',fx:{repair:1,rp:1,shield:1},d:'MRAs take on tasks outside their career field, like power and site setup.',best:1},
-  {t:'Wait for the qualified technician, who arrives next round.',fx:{skip:{est:1}},d:'C2 & ISR was blind for a round while you waited.'},
-  {t:'Turn on outward-facing lights where you can and keep working.',fx:{shield:1},d:'A sensible security measure, but nothing got fixed.'}]}
+  {t:'Mission Ready Airmen from other sections fix it now.',fx:{repair:2,rp:2,shield:2},d:'MRAs take on tasks outside their career field, like power and site setup.',best:1},
+  {t:'Wait for the qualified technician, who arrives in two rounds.',fx:{skip:{est:2},damage:1},d:'C2 & ISR was blind for two rounds while you waited, and a short damaged a tile.'},
+  {t:'Keep working in the dark.',fx:{damage:1,revealOwn:2},d:'Nothing got fixed, an accident damaged a tile and enemy observers mapped your work lights.'}]},
+ {id:'mto',t:'A mission-type order arrives',s:'HHQ sends an MTO: destroy the enemy\'s ability to launch aircraft within three rounds. It says what and why, but not how.',o:[
+  {t:'Leads pick their own methods and brief the commander on the plan.',fx:{extra:2,rp:2,revealEnemy:1},d:'MTOs give the goal and let the unit pick the method. Ownership at every level sped the whole base up.',best:1},
+  {t:'The commander writes step-by-step orders for every section first.',fx:{skip:{all:1}},d:'Turning an MTO into a checklist took a whole round. Intent is what, not how.'},
+  {t:'Ignore it and keep doing what you were doing.',fx:{rp:-3,eExtra:2},d:'The order tied your fight to the bigger campaign. Ignoring it let the enemy surge.'}]},
+ {id:'intent',t:'Fuzzy intent',s:'Two leads read the commander\'s intent differently and are about to work against each other.',o:[
+  {t:'The commander restates purpose and end state in one sentence for everyone.',fx:{rp:3,shield:2,extra:1},d:'Clear commander\'s intent: purpose and end state, not every step. Everyone pulled in the same direction.',best:1},
+  {t:'Let them sort it out themselves.',fx:{damage:2,skip:{sec:1}},d:'Without a shared end state, Security and Logistics collided and two tiles were lost.'},
+  {t:'Rewrite the intent as a 40-step task list.',fx:{skip:{est:1,log:1},rp:-1},d:'A task list is not intent. Leads stopped thinking and waited for the next step.'}]},
+ {id:'huddle',t:'Shift change confusion',s:'The night shift arrives and nobody briefs them on what happened today.',o:[
+  {t:'Hold a five-minute huddle so the whole shift knows the plan and why.',fx:{rp:2,shield:3,repair:1},d:'Create shared understanding. The new shift picked up exactly where the old one stopped.',best:1},
+  {t:'They can read the logbook.',fx:{revealOwn:2,damage:1},d:'Nobody read it. The night shift left lights on and the enemy mapped two tiles.'},
+  {t:'Keep the day shift on for another 12 hours.',fx:{staff:{air:-10,sec:-10},rp:-1},d:'Fatigue is a hazard. Twenty Airmen went down sick from exhaustion.'}]},
+ {id:'trust',t:'A lead asks for top cover',s:'Your Security lead wants to move the shield plan without waiting for approval. They have delivered every time so far.',o:[
+  {t:'Trust them. They have earned it.',fx:{shield:4,rp:2},d:'Build teams through mutual trust. Trust earned up and down the chain made Security faster.',best:1},
+  {t:'Make them wait for a formal approval briefing.',fx:{skip:{sec:2},rp:-1},d:'Withholding earned trust slowed Security for two rounds and hurt morale.'},
+  {t:'Reassign the plan to someone you know better.',fx:{staff:{sec:-15},revealOwn:1},d:'Favoritism over merit. Experienced defenders asked to move, and Security dropped 15 people.'}]},
+ {id:'initiative',t:'A gap in the enemy\'s defenses',s:'An Airman on the flightline spots an enemy radar that just went dark. The window is short.',o:[
+  {t:'Act now within the intent and report it up.',fx:{hit:2,rp:2},d:'Disciplined initiative: act on your own, within the intent, when things change. Two enemy tiles fell.',best:1},
+  {t:'Send it up the chain and wait for a decision.',fx:{eShield:3,rp:-1,eExtra:1},d:'By the time the answer came back the window had closed and the enemy had hardened up.'},
+  {t:'Launch everything at it without telling anyone.',fx:{extra:1,damage:2,skip:{cmd:1}},d:'Initiative outside the intent is freelancing. Uncoordinated jets left the base exposed.'}]},
+ {id:'micro',t:'The commander wants every detail',s:'The commander asks every lead to clear each single action before acting.',o:[
+  {t:'The commander catches it, steps back and delegates authority.',fx:{extra:1,shield:1,repair:1,rp:2},d:'Centralized command, decentralized execution. Every section got faster.',best:1},
+  {t:'Leads comply and wait in line for approval.',fx:{skip:{air:1,est:1}},d:'Micromanagement turned the commander into the bottleneck.'},
+  {t:'Leads quietly stop reporting anything.',fx:{revealOwn:2,rp:-2,damage:1},d:'Losing trust both ways broke C2. Nobody knew what anyone else was doing.'}]},
+ {id:'cyber',t:'Cyber attack on the network',s:'Ransomware locks the base network. Targeting data and maintenance records are frozen.',o:[
+  {t:'Switch to backup systems and call cyber protection teams.',fx:{rp:2,shield:2,eSkip:{est:1}},d:'Cyberspace is a warfighting domain. Your cyber team traced the attack and blinded the enemy\'s ISR in return.',best:1},
+  {t:'Pay the ransom to get running again.',fx:{rp:-4,eRp:3},d:'You funded the adversary. The financial instrument works both ways.'},
+  {t:'Unplug everything and run on paper.',fx:{skip:{est:2,air:1}},d:'Safe, but your C2 and targeting were offline for two rounds.'}]},
+ {id:'gps',t:'GPS jamming',s:'Precision weapons and navigation are drifting. The enemy is jamming GPS signals across the region.',o:[
+  {t:'Switch to backup navigation and locate the jammer with ISR.',fx:{hit:1,revealEnemy:2,rp:1},d:'The electromagnetic spectrum is a domain. Your ISR found the jammer and took it out.',best:1},
+  {t:'Keep striking with degraded weapons.',fx:{damage:2,skip:{air:1}},d:'Drifting munitions fell on your own base.'},
+  {t:'Stand down all flying until it clears.',fx:{skip:{air:2},eExtra:1},d:'Ceding the air for two rounds let the enemy fly freely.'}]},
+ {id:'space',t:'Satellite pass',s:'A friendly satellite will pass over the enemy base in the next round. Space Force can task it for you.',o:[
+  {t:'Request the pass and share the imagery with every section.',fx:{revealEnemy:3,rp:1},d:'Space supports every other domain. Shared imagery pinpointed three enemy tiles.',best:1},
+  {t:'Skip it. You don\'t know the Space Force process.',fx:{revealOwn:2,rp:-1},d:'The enemy\'s satellite didn\'t skip its pass. It mapped two of your tiles.'},
+  {t:'Request it but keep the imagery at the command post.',fx:{skip:{air:1},revealOwn:1},d:'Information not shared is information wasted. Air Ops waited for a briefing that never came.'}]},
+ {id:'navy',t:'Navy carrier in range',s:'A Navy carrier group offers strike sorties against the enemy base if you can coordinate targets.',o:[
+  {t:'Plan the strikes together across domains.',fx:{hit:3},d:'Integrated multi-domain planning. Navy jets hit three enemy tiles.',best:1},
+  {t:'Decline. Air strikes are the Air Force\'s job.',fx:{rp:-2,eRp:2,eExtra:1},d:'Service parochialism. The enemy used the quiet to surge.'},
+  {t:'Accept but don\'t coordinate targets.',fx:{damage:2,extra:1},d:'Uncoordinated sorties hit friendly positions. Two of your tiles were damaged.'}]},
+ {id:'adf',t:'Army air defense battery',s:'An Army Patriot battery can deploy to cover your base, but it needs space next to your runway.',o:[
+  {t:'Make room and integrate them into your defense plan.',fx:{shield:5,rp:1},d:'Joint force protection. The Patriots blocked five incoming strikes.',best:1},
+  {t:'There is no room. Send them elsewhere.',fx:{eExtra:2,rp:-1},d:'The enemy noticed the gap in coverage and added strikes.'},
+  {t:'Take the battery and put your own people in charge of it.',fx:{staff:{sec:-15},skip:{sec:1}},d:'You can\'t take command of another Service\'s unit. The confusion cost you 15 defenders.'}]},
+ {id:'conc',t:'Concentrate or spread?',s:'Intel says the enemy\'s Command Center is lightly defended this round.',o:[
+  {t:'Concentrate every strike on that area for one round.',fx:{hit:2,extra:1,rp:1},d:'Concentration: mass your forces where they make the effect.',best:1},
+  {t:'Keep your strikes spread out as planned.',fx:{eShield:2,rp:-1,eRp:1},d:'Spread too thin, nothing landed. The enemy reinforced.'},
+  {t:'Send everyone, including Security, to the attack.',fx:{damage:3,skip:{sec:1}},d:'Concentration without risk mitigation. Your own base was left open.'}]},
+ {id:'flex',t:'The plan breaks',s:'A fuel leak closes half your runway. Your strike plan no longer works.',o:[
+  {t:'Use your aircraft in new ways and adjust quickly.',fx:{extra:1,repair:2,rp:2},d:'Flexibility and versatility: adjust quickly and use forces in more than one way.',best:1},
+  {t:'Stick to the original plan.',fx:{damage:2,skip:{air:1}},d:'Forcing a broken plan put jets on a closed runway.'},
+  {t:'Cancel all flying until a new plan is approved.',fx:{skip:{air:2},rp:-1},d:'Over-correction. Two rounds lost to planning.'}]},
+ {id:'synergy',t:'Everyone working at once',s:'Your ISR, strike, security and logistics teams have a chance to sync up for one big push.',o:[
+  {t:'Sync the timing across every section.',fx:{hit:1,repair:1,shield:2,revealEnemy:1},d:'Synergistic effects: everything working together like a well-oiled machine.',best:1},
+  {t:'Each section does its own push when ready.',fx:{revealOwn:2,eExtra:1},d:'Uncoordinated pushes revealed your positions one by one.'},
+  {t:'Let Air Ops go first and the others catch up.',fx:{damage:2,rp:-1},d:'Strikes without shields or repairs behind them left the base exposed.'}]},
+ {id:'share',t:'Intel the others don\'t have',s:'Your ISR team found enemy facilities but only Air Ops knows.',o:[
+  {t:'Share it with every section and the coalition.',fx:{revealEnemy:3,rp:1},d:'Information sharing: intelligence gathering and distribution.',best:1},
+  {t:'Keep it close in case it leaks.',fx:{skip:{est:1},eShield:2},d:'Hoarding intel helped no one. The enemy moved.'},
+  {t:'Post it on the open network for speed.',fx:{revealOwn:3},d:'Fast but unsecure. The enemy read it too and found three of your tiles.'}]},
+ {id:'risk2',t:'Risks nobody listed',s:'Your planning missed the threat to your fuel tanks. Someone just noticed.',o:[
+  {t:'Stop, list the risks and mitigate them before the next round.',fx:{shield:4,rp:2},d:'Risk identification and mitigation: find the risks and reduce them.',best:1},
+  {t:'We\'re fine. Keep going.',fx:{damage:3},d:'The risk you didn\'t mitigate hit the fuel area.'},
+  {t:'Shut down everything near the tanks.',fx:{skip:{log:2},rp:-1},d:'Over-reacting costs the mission. Logistics stopped for two rounds.'}]},
+ {id:'ace',t:'Long-range fires inbound',s:'The enemy is preparing missiles that can reach your main operating base.',o:[
+  {t:'Disperse aircraft to forward operating sites (hub and spoke).',fx:{shield:5,extra:1},d:'ACE: maneuver within threat timelines to increase survivability while generating combat power.',best:1},
+  {t:'Keep everything at the main base. It\'s easier to defend.',fx:{damage:3},d:'A fixed, concentrated base is the enemy\'s ideal target. Three tiles hit.'},
+  {t:'Fly everything out of theater until it\'s over.',fx:{skip:{air:2},rp:-2},d:'You survived, but you generated no combat power for two rounds.'}]},
+ {id:'fos',t:'A forward site opens',s:'A small team can set up a forward operating site and refuel jets closer to the enemy.',o:[
+  {t:'Send a tailored team of Mission Ready Airmen.',fx:{extra:2,res:-5,revealEnemy:1,rp:1},d:'Tailorable force packages: right-sized teams for the mission. MRAs refuel, secure and set up the site.',best:1},
+  {t:'Send a full squadron to be safe.',fx:{staff:{log:-15,sec:-15}},d:'Over-sized force packages drained the main base.'},
+  {t:'Don\'t open it. It\'s too risky.',fx:{eExtra:2,rp:-1},d:'The enemy took that ground instead and pushed its strikes closer.'}]},
+ {id:'mra',t:'Refuel with no fuel crew',s:'Jets landed at a spoke base with no fuel specialists on site.',o:[
+  {t:'Trained MRAs from Security hot-pit refuel the jets.',fx:{extra:2,rp:2},d:'Mission Ready Airmen do tasks outside their career field: refueling, loading, security, comm setup.',best:1},
+  {t:'Wait for a qualified fuel crew to fly in.',fx:{skip:{air:1},eShield:1},d:'The jets sat on the ground and the enemy prepared.'},
+  {t:'Let untrained Airmen try it.',fx:{damage:2,staff:{log:-10}},d:'MRAs are trained, not improvised. A fuel spill damaged two tiles and injured crew.'}]},
+ {id:'sup',t:'Enemy fighters overhead',s:'Enemy fighters are contesting your airspace. Your strikes are at risk.',o:[
+  {t:'Win air superiority first, then strike.',fx:{eSkip:{air:1},extra:1,rp:1},d:'Air Superiority: control of the air protects everything else. The enemy lost its strikes for a round.',best:1},
+  {t:'Strike anyway and ignore the fighters.',fx:{skip:{air:1},damage:1,eExtra:1},d:'Unescorted strikers were turned back and enemy jets struck your base.'},
+  {t:'Ground everything and wait them out.',fx:{skip:{air:2}},d:'The enemy owned your sky for two rounds.'}]},
+ {id:'drone',t:'An ISR drone becomes available',s:'A long-endurance ISR drone can watch the enemy base for two rounds.',o:[
+  {t:'Task it and feed the data to every section.',fx:{revealEnemy:3,rp:2},d:'ISR gives situational awareness and decision space for commanders.',best:1},
+  {t:'Use it to watch your own perimeter.',fx:{eShield:2,revealOwn:2},d:'You looked inward while the enemy dug in and mapped you.'},
+  {t:'Fly it low for better pictures.',fx:{revealOwn:2,rp:-2,damage:1},d:'Shot down over the enemy base, and it gave away its launch site.'}]},
+ {id:'rgm',t:'Spare parts needed fast',s:'Your Hangar is out of parts for the jets. The next shipment is a week away.',o:[
+  {t:'Request a TRANSCOM airlift.',fx:{repair:2,extra:1,rp:1},d:'Rapid Global Mobility: American power projected quickly anywhere. TRANSCOM is a functional combatant command.',best:1},
+  {t:'Cannibalize two jets for parts.',fx:{damage:2,extra:1},d:'You fixed some aircraft by breaking others.'},
+  {t:'Wait for the shipment.',fx:{skip:{air:2}},d:'Two rounds with grounded jets.'}]},
+ {id:'bomber',t:'A bomber sortie is offered',s:'A bomber from the home station can strike one enemy area deep inside their base.',o:[
+  {t:'Feed it precise ISR targets and coordinate the timing.',fx:{hit:3},d:'Global Strike, like DELIBERATE FORCE: precise, coordinated, 97% of targets hit.',best:1},
+  {t:'Send it with whatever targets you have.',fx:{rp:-2,eRp:2,skip:{est:1}},d:'Bad targets wasted the sortie and the enemy\'s propaganda had a field day.'},
+  {t:'Turn it down so your own jets get credit.',fx:{rp:-2,eShield:3},d:'Pride over mission. The enemy used the time to harden.'}]},
+ {id:'awacs',t:'AWACS on station',s:'An AWACS aircraft can link every friendly unit on one picture for the next round.',o:[
+  {t:'Connect every section to the shared picture.',fx:{extra:1,shield:3,revealEnemy:1,rp:1},d:'C2: Airmen employ the other core missions through robust, survivable command and control, like ODYSSEY DAWN.',best:1},
+  {t:'Only the commander gets the feed.',fx:{skip:{est:1},revealOwn:2},d:'A picture only one person sees isn\'t shared awareness.'},
+  {t:'Send it home. The network is fine.',fx:{eExtra:2,rp:-1,damage:1},d:'Without C2 coverage, enemy jets slipped through.'}]},
+ {id:'dipl2',t:'An ambassador calls',s:'The ambassador can build a coalition against the enemy, but needs your base to host a meeting.',o:[
+  {t:'Host it and provide security.',fx:{rp:4,eRp:-2,staff:{sec:-5}},d:'The diplomatic instrument builds support, like the coalition before the first Gulf War.',best:1},
+  {t:'Decline. It\'s a distraction.',fx:{eRp:3,rp:-1},d:'The coalition formed around the enemy instead.'},
+  {t:'Host it but skip the security plan.',fx:{damage:2,revealOwn:2},d:'An enemy agent walked in with the delegation.'}]},
+ {id:'sanct',t:'Sanctions on the enemy',s:'HHQ asks your intelligence team to identify the enemy\'s fuel suppliers so sanctions can target them.',o:[
+  {t:'Share what you know with the Treasury and partners.',fx:{eSkip:{log:2},steal:2},d:'The financial instrument denies resources to specified groups. The enemy\'s logistics stalled for two rounds.',best:1},
+  {t:'Keep the intel for your own targeting only.',fx:{rp:-2,eRp:2},d:'Whole-of-government means using every instrument together.'},
+  {t:'Publish the supplier list publicly.',fx:{revealOwn:2,rp:-1,eShield:2},d:'The suppliers vanished, and your sources were exposed.'}]},
+ {id:'econ',t:'Local economy collapses',s:'The town next to your base has no work. Locals are angry and some are taking enemy money.',o:[
+  {t:'Hire local contractors for base support, with vetting.',fx:{res:15,rp:2,repair:1},d:'The economic instrument builds stability and support.',best:1},
+  {t:'It\'s not our problem.',fx:{revealOwn:3,damage:1},d:'Enemy money bought local informants.'},
+  {t:'Hire everyone without vetting.',fx:{damage:2,res:5,revealOwn:2},d:'Speed without security. Saboteurs got on the payroll.'}]},
+ {id:'leo',t:'A saboteur is caught',s:'Base Security catches someone planting a device next to the Fuel Storage.',o:[
+  {t:'Detain them and hand them to law enforcement and OSI.',fx:{rp:2,revealEnemy:2,shield:2},d:'Law enforcement detains criminals and assists mission partners. The interview gave up two enemy positions.',best:1},
+  {t:'Rough them up for information.',fx:{rp:-4,eRp:3},d:'Abuse breaks the law of armed conflict and the UCMJ. It handed the enemy a propaganda win.'},
+  {t:'Let them go with a warning.',fx:{damage:3},d:'They came back that night.'}]},
+ {id:'nato',t:'An ally is attacked',s:'A NATO ally near your area is hit by the same enemy. They invoke Article 5.',o:[
+  {t:'Coordinate a combined response with every member.',fx:{hit:2,rp:1,eSkip:{sec:1}},d:'Article 5: an attack on one is an attack on all. Article 6 sets where it applies.',best:1},
+  {t:'Wait to see what the other members do.',fx:{rp:-2,eExtra:3},d:'Hesitation invited more aggression.'},
+  {t:'Respond alone without coordinating.',fx:{damage:2,extra:1},d:'Uncoordinated action put allies and your own base in harm\'s way.'}]},
+ {id:'un',t:'UN observers arrive',s:'United Nations observers want to inspect your treatment of detainees and civilians.',o:[
+  {t:'Welcome them and show your records openly.',fx:{rp:4,eRp:-1},d:'Intergovernmental organizations like the UN build legitimacy. You have nothing to hide.',best:1},
+  {t:'Refuse them entry.',fx:{rp:-3,eRp:3},d:'Refusing looked like guilt. Partners pulled support.'},
+  {t:'Let them in but escort them everywhere they want to go.',fx:{revealOwn:3,rp:1},d:'Open is good, OPSEC still matters. They walked through your secure areas with phones.'}]},
+ {id:'fema',t:'Hurricane in the homeland',s:'A hurricane hits back home. FEMA asks for your C-130s for relief airlift.',o:[
+  {t:'Send what you can spare to support FEMA.',fx:{rp:4,skip:{air:1},res:15,repair:1},d:'Civil support (DSCA): another agency leads and DoD supports. It\'s also good for the nation\'s trust in you.',best:1},
+  {t:'Refuse. You\'re in a fight.',fx:{rp:-4,eRp:2},d:'The nation saw its military turn away. Support at home slipped.'},
+  {t:'Send everything and take command of the relief.',fx:{skip:{air:2,log:1}},d:'DoD supports in civil support. Taking over stalled both missions.'}]},
+ {id:'norad',t:'Unknown aircraft near home',s:'NORAD reports an unknown aircraft approaching your nation. They need fighters now.',o:[
+  {t:'Scramble two jets under NORAD control and keep the rest on mission.',fx:{rp:3,extra:1},d:'Homeland defense: DoD leads. NORTHCOM\'s commander also leads NORAD.',best:1},
+  {t:'Say you\'re busy.',fx:{rp:-4,eRp:2},d:'Defending the homeland comes first.'},
+  {t:'Send every jet.',fx:{skip:{air:2}},d:'Over-commitment emptied your flightline for two rounds.'}]},
+ {id:'cg',t:'Smugglers on the coast',s:'Drug smugglers are using a beach near your base. The Coast Guard asks for ISR support.',o:[
+  {t:'Share ISR and let the Coast Guard make the arrests.',fx:{rp:3,res:10},d:'The Coast Guard is the only Service with law enforcement authority. Grateful locals joined your reserve.',best:1},
+  {t:'Arrest them yourselves.',fx:{rp:-3,skip:{sec:2}},d:'Title 10 forces don\'t do law enforcement. The legal review stood Security down for two rounds.'},
+  {t:'Ignore it.',fx:{damage:2,revealOwn:1},d:'The smugglers also sold the enemy access to your perimeter.'}]},
+ {id:'state',t:'The State Department needs help',s:'An embassy evacuation is under way and they need your airfield for a night.',o:[
+  {t:'Support the evacuation under State\'s lead.',fx:{rp:4,skip:{air:1},res:10,revealEnemy:1},d:'Interagency: the State Department leads its mission and you support.',best:1},
+  {t:'Refuse the request.',fx:{rp:-3,eRp:2},d:'Unity of effort broke down.'},
+  {t:'Agree, then delay them until your strikes are done.',fx:{rp:-2,damage:2},d:'Saying yes and acting no destroyed trust. Crowds at the gate damaged two tiles.'}]},
+ {id:'fbi',t:'FBI investigation',s:'The FBI says one of your contractors may be a spy and asks for access to your base.',o:[
+  {t:'Give them access and work the case together.',fx:{revealEnemy:2,shield:2,rp:2},d:'Interagency partners have authorities you don\'t. The spy was caught and turned.',best:1},
+  {t:'Handle it internally.',fx:{revealOwn:3,rp:-1},d:'Without the right authorities the spy kept reporting.'},
+  {t:'Fire every contractor today.',fx:{staff:{log:-25},rp:-1,damage:1},d:'Over-reaction. Logistics lost 25 people overnight.'}]},
+ {id:'host',t:'Host nation police at the gate',s:'Host nation police want to arrest one of your Airmen for an off-base incident.',o:[
+  {t:'Follow the status of forces agreement and work with them.',fx:{rp:3,res:10},d:'Respecting host nation law builds partnerships. Local volunteers joined your reserve.',best:1},
+  {t:'Refuse and close the gate.',fx:{rp:-3,skip:{log:1},eRp:1},d:'The host nation cut your supply route for a round.'},
+  {t:'Hand the Airman over without legal advice.',fx:{rp:-2,staff:{sec:-15}},d:'Taking care of your people is a leader\'s job. Morale in Security collapsed.'}]},
+ {id:'unity',t:'Two commanders, one problem',s:'An Army and an Air Force unit both think they are in charge of base defense.',o:[
+  {t:'Ask the joint force commander to name one commander for defense.',fx:{shield:4,rp:2},d:'Unity of command: one commander for a military-only operation.',best:1},
+  {t:'Both keep giving orders.',fx:{damage:2,skip:{sec:1}},d:'Two chains of command meant nobody was really in charge.'},
+  {t:'Let them argue it out.',fx:{damage:1,revealOwn:2,rp:-1},d:'The enemy didn\'t wait for the argument to end.'}]},
+ {id:'effort',t:'Relief groups want a seat',s:'NGOs, the host nation and your base all want to run the refugee camp.',o:[
+  {t:'Set up a coordination cell. Each keeps its own chain but shares one goal.',fx:{rp:3,res:10,repair:1},d:'Unity of effort: separate commands working in harmony toward one goal.',best:1},
+  {t:'Order everyone to report to your commander.',fx:{rp:-3,staff:{log:-10}},d:'You can\'t command NGOs. They left, and the work fell on Logistics.'},
+  {t:'Stay out of it.',fx:{rp:-2,damage:2},d:'The camp failed, and the unrest reached your fence.'}]},
+ {id:'levels',t:'A tactical choice with strategic weight',s:'A target is near a hospital. Hitting it helps this round but could make world headlines.',o:[
+  {t:'Pass. Pick another target and protect civilians.',fx:{rp:4,revealEnemy:1},d:'Tactical actions move up the pyramid to the strategic level.',best:1},
+  {t:'Hit it anyway. It\'s just one strike.',fx:{hit:1,rp:-4,eRp:4},d:'One strike became an international story. Partners pulled away.'},
+  {t:'Ask HHQ and wait three rounds for an answer.',fx:{skip:{air:1},eShield:2},d:'Know your intent and decide. The window closed.'}]},
+ {id:'ncolead',t:'The commander asks for advice',s:'The commander asks your senior NCO whether the plan is realistic for the troops.',o:[
+  {t:'Give honest advice with data from the shop floor.',fx:{rp:2,repair:1,shield:2,extra:1},d:'NCOs lead, plan and advise, using technical and tactical expertise for JADO success.',best:1},
+  {t:'Tell the commander what they want to hear.',fx:{staff:{air:-10,log:-10},damage:1},d:'The plan broke on reality, and people got hurt.'},
+  {t:'Say it\'s not an NCO\'s place to comment.',fx:{skip:{log:2},rp:-2},d:'Advising is part of the NCO role.'}]},
+ {id:'adv',t:'Crisis or combat?',s:'An earthquake strikes the enemy\'s border region. Their civilians need help.',o:[
+  {t:'Offer humanitarian aid through diplomatic channels.',fx:{rp:4,eSkip:{air:1}},d:'Non-adversarial operations respond to crises. Humanitarian aid can help with diplomacy, and the enemy paused strikes.',best:1},
+  {t:'Use the chaos to strike harder.',fx:{extra:2,rp:-4,eRp:3},d:'Striking during a disaster lost you the world\'s support.'},
+  {t:'Do nothing.',fx:{rp:-2,eRp:2,eExtra:1},d:'A missed chance to show your values.'}]},
+ {id:'oath',t:'An unlawful order',s:'A frustrated officer orders troops to destroy a civilian well that the enemy uses.',o:[
+  {t:'An NCO respectfully questions the order through the chain.',fx:{rp:4,shield:1},d:'The oath is to support and defend the Constitution and obey lawful orders. NCOs uphold the standard.',best:1},
+  {t:'Carry it out. Orders are orders.',fx:{rp:-4,eRp:3,staff:{sec:-10}},d:'Unlawful orders aren\'t a defense. The investigation removed 10 people.'},
+  {t:'Ignore it and tell nobody.',fx:{rp:-1,skip:{cmd:1},revealOwn:1},d:'Silence isn\'t integrity. The confusion spread.'}]},
+ {id:'coc',t:'Captured aircrew',s:'One of your aircrews was captured. Enemy media is broadcasting their statements.',o:[
+  {t:'Stay calm, take care of the families, and work the recovery.',fx:{rp:3,shield:2,res:5},d:'Code of Conduct: no U.S. prisoner of war will be forgotten. Keeping faith kept the team together.',best:1},
+  {t:'Publicly attack the aircrew for talking.',fx:{rp:-3,staff:{air:-15}},d:'Blaming POWs shattered morale in Air Ops.'},
+  {t:'Launch an unplanned rescue right away.',fx:{damage:2,skip:{air:1},staff:{sec:-10}},d:'Rescue without planning echoes EAGLE CLAW.'}]},
+ {id:'integ',t:'A mistake in the report',s:'An Airman realizes they reported a target as destroyed when it wasn\'t.',o:[
+  {t:'They report the error right away.',fx:{revealEnemy:2,extra:1,rp:2},d:'Integrity First. The correction pointed strikes back at a live target.',best:1},
+  {t:'They keep quiet and hope nobody notices.',fx:{eRepair:2,rp:-2},d:'The enemy repaired the target while you thought it was gone.'},
+  {t:'They quietly change the log.',fx:{rp:-3,skip:{est:1},eShield:1},d:'Falsifying records is a UCMJ matter. The investigation stopped C2 & ISR.'}]},
+ {id:'sbs',t:'Holiday leave',s:'Half the base has leave approved for a holiday. The enemy is moving.',o:[
+  {t:'Volunteers give up leave so others can go later.',fx:{staff:{air:10,sec:10},rp:2},d:'Service Before Self. Volunteers brought both sections above strength.',best:1},
+  {t:'Everyone takes leave as planned.',fx:{staff:{air:-15,sec:-15}},d:'The base went into a fight half-manned.'},
+  {t:'Cancel everyone\'s leave without explaining why.',fx:{rp:-3,staff:{log:-10}},d:'Unexplained orders hurt trust. Some went sick instead.'}]},
+ {id:'excel',t:'Inspection shortcuts',s:'Maintainers can save time by skipping a safety check on the jets.',o:[
+  {t:'Do it right the first time.',fx:{extra:1,shield:2,rp:2},d:'Excellence In All We Do. No breakdowns, no surprises.',best:1},
+  {t:'Skip the check this once.',fx:{damage:2,skip:{air:1}},d:'A jet failed on takeoff and blocked the runway.'},
+  {t:'Skip it and sign the form anyway.',fx:{damage:2,rp:-3},d:'Shortcuts plus false records. Integrity and safety both lost.'}]},
+ {id:'gn',t:'Chairman wants a word',s:'The Chairman of the Joint Chiefs calls your commander to ask how the joint fight is going.',o:[
+  {t:'Give a candid joint picture and ask for joint support.',fx:{rp:3,extra:1,shield:2},d:'The CJCS is the principal military advisor and promotes joint readiness. He can\'t command troops, but he has influence.',best:1},
+  {t:'Ask the Chairman to order the Army to help.',fx:{rp:-3,skip:{cmd:1}},d:'The CJCS can\'t command troops. Goldwater-Nichols removed the Joint Chiefs from the operational chain.'},
+  {t:'Dodge the call.',fx:{rp:-3,eRp:1},d:'Ignoring senior leaders closed doors.'}]},
+ {id:'vcjcs',t:'The Chairman is unavailable',s:'You need an urgent senior decision, but the Chairman is travelling.',o:[
+  {t:'Go to the Vice Chairman, who acts in the Chairman\'s absence.',fx:{rp:3,extra:1,repair:1},d:'Goldwater-Nichols: the Vice Chairman acts in the absence of the Chairman.',best:1},
+  {t:'Wait for the Chairman to return.',fx:{skip:{cmd:2},eShield:2,rp:-1},d:'The decision stalled for two rounds.'},
+  {t:'Ask a Service chief to decide instead.',fx:{rp:-2,skip:{est:2}},d:'Service chiefs organize, train and equip. They aren\'t in the operational chain.'}]},
+ {id:'chain',t:'Who do you call?',s:'You need more aircraft for the fight right now.',o:[
+  {t:'Request them through the operational chain: combatant commander.',fx:{extra:3,shield:2},d:'Operational chain: President, SecWar, combatant commanders, assigned and attached forces.',best:1},
+  {t:'Call your Service chief for jets.',fx:{skip:{cmd:1},rp:-2},d:'The administrative chain prepares forces. It doesn\'t employ them.'},
+  {t:'Borrow them from a neighboring unit without asking.',fx:{rp:-3,eRp:2,staff:{air:-10}},d:'Bypassing the chain of command caused a mess.'}]},
+ {id:'seac',t:'SEAC visit',s:'The Senior Enlisted Advisor to the Chairman wants to hear from your junior enlisted Airmen.',o:[
+  {t:'Let the Airmen speak honestly.',fx:{rp:3,res:10,shield:1},d:'The SEAC is the most senior enlisted member by position. Listening to Airmen builds trust.',best:1},
+  {t:'Script the Airmen\'s answers.',fx:{rp:-3,staff:{log:-10}},d:'The SEAC saw through it. Trust dropped.'},
+  {t:'Cancel the visit for operational reasons.',fx:{rp:-2,skip:{cmd:1}},d:'A missed chance to fix real problems.'}]},
+ {id:'socom',t:'Special operators on base',s:'A SOCOM team wants to stage from your base for a raid on the enemy.',o:[
+  {t:'Support them and share your ISR.',fx:{hit:2,revealEnemy:1},d:'Joint synergy with a functional combatant command.',best:1},
+  {t:'Refuse. They don\'t belong to you.',fx:{rp:-2,eRp:2},d:'Supported and supporting relationships make the joint force work.'},
+  {t:'Support them but talk about the raid on base.',fx:{revealOwn:2,damage:2},d:'Loose talk compromised the raid.'}]},
+ {id:'cybercom',t:'CYBERCOM offers an operation',s:'Cyber Command can disable the enemy\'s base network for a round.',o:[
+  {t:'Coordinate it with your strikes.',fx:{eSkip:{est:1,sec:1},extra:1,hit:1},d:'Cyberspace is a domain. Synchronized cyber and air effects multiplied each other.',best:1},
+  {t:'Do it, but without coordinating timing.',fx:{rp:-1,eShield:2,damage:1},d:'The enemy got warning and dug in.'},
+  {t:'Decline. You don\'t understand cyber.',fx:{rp:-2,eExtra:2},d:'JADO means using all domains.'}]},
+ {id:'spacecom',t:'Space weather',s:'A solar storm is disrupting satellite links across the region.',o:[
+  {t:'Switch to backup comms and keep fighting.',fx:{rp:2,shield:2,extra:1},d:'Survivable C2 systems keep the other core missions running.',best:1},
+  {t:'Stop everything until it passes.',fx:{skip:{all:1}},d:'A full round lost.'},
+  {t:'Keep using satellites anyway.',fx:{damage:2,revealOwn:1},d:'Bad data sent strikes wide and leaked positions.'}]},
+ {id:'wild5c',t:'Cohesion check',s:'Two sections are arguing and won\'t share tools.',o:[
+  {t:'Bring them together and rebuild esprit de corps.',fx:{rp:1,repair:2,shield:2},d:'Cohesion: unity, esprit de corps. The five C\'s are the culture around mission command.',best:1},
+  {t:'Let them work it out.',fx:{skip:{log:1,sec:1},damage:1},d:'Two sections stopped working together for a round.'},
+  {t:'Punish both sections.',fx:{rp:-3,staff:{log:-10,sec:-10}},d:'Punishment without leadership deepened the split.'}]},
+ {id:'comp',t:'Training gap',s:'Half your new Airmen haven\'t been trained on the ISR equipment.',o:[
+  {t:'Run fast hands-on training with your best Airmen as instructors.',fx:{rp:2,staff:{est:15},revealEnemy:1},d:'Competence: tactical, technical and intellectual self-improvement.',best:1},
+  {t:'Put them on the equipment untrained.',fx:{skip:{est:1},revealOwn:2},d:'Mistakes on the gear gave away your positions.'},
+  {t:'Leave them out of the fight.',fx:{staff:{est:-20},rp:-2,skip:{est:1}},d:'C2 & ISR lost 20 people and a round retraining.'}]},
+ {id:'charac',t:'Theft in the supply room',s:'Equipment is going missing and an Airman says they know who\'s doing it.',o:[
+  {t:'Thank them, investigate fairly, and fix it.',fx:{rp:3,repair:2},d:'Character: the culture is built by Airmen of good character.',best:1},
+  {t:'Tell them not to snitch.',fx:{rp:-3,damage:2},d:'Theft kept going, and so did the damage.'},
+  {t:'Punish the whole section.',fx:{staff:{log:-15},rp:-2},d:'Collective punishment hurt innocent people and morale.'}]},
+ {id:'cap',t:'Capacity test',s:'HHQ asks if your team can take on a second mission next week.',o:[
+  {t:'Assess honestly and commit what you can sustain.',fx:{rp:3,res:10},d:'Capacity: the potential to work according to mission command.',best:1},
+  {t:'Say yes to everything.',fx:{staff:{air:-10,log:-10,sec:-10}},d:'Over-commitment burned out three sections.'},
+  {t:'Say no without looking.',fx:{rp:-3,eRp:1},d:'HHQ gave the mission and resources to someone else.'}]},
+ {id:'capab',t:'Unit check',s:'Your unit\'s readiness numbers look good on paper, but a section is struggling.',o:[
+  {t:'Look at how the unit really functions and fix the weak link.',fx:{repair:2,shield:2,rp:1},d:'Capability centers on how a unit functions.',best:1},
+  {t:'Trust the paper numbers.',fx:{damage:2,skip:{log:1}},d:'The weak link failed when it mattered.'},
+  {t:'Fire the section lead.',fx:{staff:{log:-15},rp:-2},d:'Blaming one person didn\'t fix the system.'}]},
+ {id:'coa',t:'Pick a course of action',s:'Your planners have two ideas, and one looks great but isn\'t feasible.',o:[
+  {t:'Wargame both and choose the feasible, suitable one.',fx:{extra:1,shield:2,revealEnemy:1,rp:1},d:'AFPP: a good COA is suitable, feasible, acceptable, distinguishable and complete.',best:1},
+  {t:'Take the exciting one.',fx:{damage:2,skip:{air:1}},d:'An infeasible plan collapsed on day one.'},
+  {t:'Skip planning and just go.',fx:{damage:1,revealOwn:2,rp:-1},d:'No mission analysis means no understanding of the risk.'}]},
+ {id:'afforgen',t:'Rotation schedule',s:'A unit in its Reset phase is asked to deploy early to reinforce you.',o:[
+  {t:'Ask for a unit in its Available to commit phase instead.',fx:{staff:{air:15,sec:10},rp:1,shield:2,extra:1},d:'AFFORGEN: Prepare, Ready, Available to commit, Reset. Available units are ready to deploy.',best:1},
+  {t:'Pull the Reset unit anyway.',fx:{staff:{air:10},damage:2,rp:-2},d:'Tired crews and unmaintained jets caused accidents.'},
+  {t:'Decline any help.',fx:{eExtra:2,rp:-1},d:'Fighting short-handed let the enemy outpace you.'}]},
+ {id:'epb',t:'Recognize a top performer',s:'An Airman fixed the runway lights in the dark under fire. The commander wants to recognize them.',o:[
+  {t:'Write a clear action-and-impact statement and submit it.',fx:{rp:3,res:10,shield:1},d:'Subject, action; subject, impact. Quantified impact makes recognition count.',best:1},
+  {t:'Skip it. Everyone works hard.',fx:{rp:-2,staff:{est:-10}},d:'Unrecognized effort drives people away.'},
+  {t:'Give the credit to the officer in charge.',fx:{rp:-3,staff:{air:-10,est:-5}},d:'Stealing credit destroyed trust.'}]},
+ {id:'nds',t:'Burden-sharing',s:'A wealthy ally offers to pay for and staff your base\'s defense.',o:[
+  {t:'Accept and integrate their forces under a shared plan.',fx:{shield:4,staff:{sec:15},rp:1},d:'Burden-sharing is a priority in both the NSS and NDS.',best:1},
+  {t:'Refuse. You don\'t need help.',fx:{rp:-2,eRp:2},d:'Turning down allies left you thinner and isolated.'},
+  {t:'Accept the money but not their forces.',fx:{rp:-2,revealOwn:2},d:'Half measures confused everyone, and their staff leaked your layout.'}]},
+ {id:'dib',t:'Munitions shortage',s:'Your stock of precision munitions is running low.',o:[
+  {t:'Request priority production from the defense industrial base.',fx:{extra:2,rp:2},d:'The NDS calls to supercharge the defense industrial base.',best:1},
+  {t:'Use old dumb bombs instead.',fx:{damage:1,rp:-2,eRp:1},d:'Imprecise weapons caused collateral damage and anger.'},
+  {t:'Stop striking until resupply.',fx:{skip:{air:2}},d:'Two rounds grounded.'}]},
+ {id:'insider',t:'Insider threat',s:'An Airman has been acting strangely and asking about the shield plan.',o:[
+  {t:'Report the concern through the right channels.',fx:{shield:3,revealEnemy:1,rp:2},d:'Security is everyone\'s responsibility. OSI caught an enemy contact.',best:1},
+  {t:'Ignore it. They\'re probably fine.',fx:{revealOwn:3,damage:1},d:'They weren\'t. Your plans walked out the gate.'},
+  {t:'Confront them publicly.',fx:{rp:-2,staff:{sec:-10},revealOwn:1},d:'Tipped off, they ran and others felt targeted.'}]},
+ {id:'selfie',t:'Selfie on the flightline',s:'An Airman posted a selfie that shows aircraft locations behind them.',o:[
+  {t:'Remove it fast, re-train OPSEC and move aircraft.',fx:{shield:3,rp:2},d:'The informational instrument means hiding what you don\'t want known.',best:1},
+  {t:'Leave it up. It\'s just a photo.',fx:{revealOwn:4},d:'The enemy geolocated four of your tiles.'},
+  {t:'Ban phones for everyone, forever.',fx:{rp:-2,skip:{est:1},staff:{est:-10}},d:'Over-reaction cut your own communications.'}]},
+ {id:'radr',t:'Runway cratered',s:'An enemy strike left craters across part of your airfield.',o:[
+  {t:'Rapid airfield damage repair teams work through the night with MRAs.',fx:{restore:1,repair:1,rp:1},d:'MRAs and engineers together restored a full facility overnight.',best:1},
+  {t:'Wait for a full engineering survey.',fx:{skip:{air:2},eExtra:1},d:'Jets sat for two rounds while the enemy kept flying.'},
+  {t:'Fly around the craters.',fx:{wreck:1},d:'A jet crashed on the damaged surface and a whole facility went up in flames.'}]},
+ {id:'fire',t:'Fire in the Hangar',s:'A spark ignites fuel vapor next to the Hangar.',o:[
+  {t:'Trained crews and MRAs with fire extinguishers jump in.',fx:{shield:2,repair:2,rp:2},d:'Self-aid and buddy care and fire response are MRA basics.',best:1},
+  {t:'Wait for the fire department.',fx:{wreck:1},d:'By the time they arrived, a whole facility was gone.'},
+  {t:'Everyone evacuates the whole base.',fx:{skip:{all:1},damage:1},d:'Overreaction stopped the war for a round.'}]},
+ {id:'masscas',t:'Mass casualties',s:'An enemy strike hit the Dorms. Dozens are injured.',o:[
+  {t:'Everyone uses self-aid and buddy care while Medical triages.',fx:{rp:3,res:10,repair:1,staff:{sec:-5}},d:'MRAs are trained in self-aid and buddy care. Lives saved meant people back in the fight.',best:1},
+  {t:'Leave it all to Medical.',fx:{staff:{air:-15,sec:-15}},d:'Medical was overwhelmed. Thirty people were lost to the fight.'},
+  {t:'Keep fighting and deal with it later.',fx:{staff:{log:-20},rp:-3},d:'Leaders take care of their people. Morale collapsed.'}]},
+ {id:'chem',t:'Chemical alarm',s:'An alarm sounds near the Command Center. It could be real or false.',o:[
+  {t:'Mask up, follow procedures, and verify fast.',fx:{shield:3,rp:2},d:'Training and discipline turn panic into procedure.',best:1},
+  {t:'Ignore it. Probably false again.',fx:{staff:{est:-15,sec:-10},damage:1},d:'It was real this time.'},
+  {t:'Shut down the whole base for decontamination.',fx:{skip:{all:1},rp:-1},d:'A full round lost to an unconfirmed alarm.'}]},
+ {id:'storm',t:'Sandstorm',s:'A massive sandstorm is blowing in. Visibility will drop to zero.',o:[
+  {t:'Secure aircraft and use the storm to cover your repairs.',fx:{restore:1,shield:2},d:'Flexibility: weather is a constraint and also an opportunity.',best:1},
+  {t:'Keep flying through it.',fx:{damage:3,skip:{air:1}},d:'Sand destroyed engines and jets.'},
+  {t:'Leave aircraft out in the open.',fx:{damage:2,revealOwn:2},d:'The storm damaged gear and exposed your layout.'}]},
+ {id:'decoy',t:'Build a decoy base',s:'Engineers offer to build fake facilities to confuse enemy targeting.',o:[
+  {t:'Build decoys and move real assets quietly.',fx:{shield:5,eSkip:{est:1}},d:'Deception complicates enemy targeting, an aim of ACE.',best:1},
+  {t:'Build decoys in plain view.',fx:{revealOwn:3,rp:-1},d:'Obvious decoys showed the enemy where the real base was.'},
+  {t:'No time. Skip it.',fx:{eExtra:2,eRp:1},d:'Easy targeting meant the enemy added strikes.'}]},
+ {id:'defect',t:'An enemy officer defects',s:'An enemy officer walks to your gate asking for asylum.',o:[
+  {t:'Treat them humanely and hand them to intelligence.',fx:{revealEnemy:3,rp:2},d:'Treating people lawfully pays off. The defector gave up three enemy positions.',best:1},
+  {t:'Send them back. It could be a trap.',fx:{rp:-2,eRp:3},d:'Their information went back to the enemy, with a story about you.'},
+  {t:'Interrogate them roughly.',fx:{rp:-4,eRp:2,staff:{sec:-10}},d:'Mistreatment breaks LOAC and the UCMJ.'}]},
+ {id:'docs',t:'Captured enemy documents',s:'Security found a bag of enemy maps after a skirmish.',o:[
+  {t:'Send them to intelligence and share the results.',fx:{revealEnemy:3,extra:1},d:'Intelligence: collecting data through many sources and sharing it.',best:1},
+  {t:'Keep them as souvenirs.',fx:{rp:-3,eShield:2},d:'The intel went to waste.'},
+  {t:'Act on them without verifying.',fx:{damage:2,rp:-1},d:'They were planted. You struck an empty area and the enemy struck you.'}]},
+ {id:'swarm',t:'Drone swarm',s:'Dozens of small enemy drones are heading for your base.',o:[
+  {t:'Use electronic warfare to jam the swarm.',fx:{shield:4,hit:1},d:'The electromagnetic spectrum is a domain. Jamming turned the swarm back on its launch site.',best:1},
+  {t:'Shoot them down one by one.',fx:{damage:2,staff:{sec:-10}},d:'Too many to shoot. Two tiles were hit.'},
+  {t:'Take cover and wait.',fx:{wreck:1},d:'The swarm destroyed a whole facility unopposed.'}]},
+ {id:'spoof',t:'Fake orders',s:'An order arrives telling you to move all aircraft to a new location. Something feels off.',o:[
+  {t:'Verify through a second channel before acting.',fx:{revealEnemy:2,shield:2,rp:1},d:'Information sharing needs trust. Verification exposed an enemy spoofing cell.',best:1},
+  {t:'Follow the order immediately.',fx:{skip:{air:2},revealOwn:2},d:'It was a fake. Your jets were lost and exposed for two rounds.'},
+  {t:'Ignore all orders from now on.',fx:{rp:-3,skip:{cmd:1}},d:'Paranoia broke command and control.'}]},
+ {id:'intercept',t:'Intercepted enemy radio',s:'Your C2 team hears the enemy planning a strike on your Fuel Storage.',o:[
+  {t:'Shield the fuel and set a trap.',fx:{shield:4,eSkip:{air:1}},d:'Intelligence turned into action. The enemy\'s strike package was caught on the ground.',best:1},
+  {t:'Assume it\'s a bluff.',fx:{damage:3},d:'It wasn\'t a bluff.'},
+  {t:'Announce on open radio that you know.',fx:{rp:-1,revealOwn:2,eShield:2},d:'The enemy changed plans and learned how you were listening.'}]},
+ {id:'convoy',t:'Fuel convoy ambushed',s:'A supply convoy is under fire 10 miles from your base.',o:[
+  {t:'Send a quick reaction force and air cover.',fx:{repair:2,hit:1},d:'Joint, coordinated response saved the convoy and hit the ambushers.',best:1},
+  {t:'Abandon the convoy.',fx:{skip:{log:2},rp:-2},d:'Logistics ran dry for two rounds.'},
+  {t:'Send every Security troop.',fx:{damage:2,staff:{sec:-15}},d:'You saved the convoy but stripped your own base.'}]},
+ {id:'water',t:'Water shortage',s:'The base water supply is contaminated.',o:[
+  {t:'Request airlifted water and set up purification with MRAs.',fx:{rp:2,shield:2,res:10,repair:1},d:'Rapid Global Mobility plus MRAs kept the base alive.',best:1},
+  {t:'Ration and hope.',fx:{staff:{air:-15,est:-15,sec:-15}},d:'Dehydration took 45 people out of the fight.'},
+  {t:'Drink it anyway.',fx:{staff:{log:-20,air:-15}},d:'Illness spread across the base.'}]},
+ {id:'media',t:'Embedded reporter',s:'A reporter wants to cover your base for a week.',o:[
+  {t:'Allow it with public affairs ground rules.',fx:{rp:4,eRp:-1},d:'Informational instrument: tell your story while protecting what must stay secret.',best:1},
+  {t:'Allow it with no ground rules.',fx:{revealOwn:4},d:'The story showed your whole layout.'},
+  {t:'Kick the reporter off base.',fx:{rp:-3,eRp:2},d:'The story was written anyway, from the enemy\'s side.'}]},
+ {id:'congress',t:'Congressional delegation',s:'Members of Congress are visiting to see how their funding is being used.',o:[
+  {t:'Show them the mission honestly, gaps included.',fx:{rp:2,restore:1},d:'Article I: Congress raises and funds the armed forces. Honesty bought you resources.',best:1},
+  {t:'Put on a show and hide the problems.',fx:{rp:-2,skip:{all:1}},d:'The whole base stopped for a dog and pony show.'},
+  {t:'Refuse the visit.',fx:{rp:-4,staff:{log:-15}},d:'Funding was cut.'}]},
+ {id:'toxic',t:'A toxic supervisor',s:'Several Airmen report a supervisor who belittles and threatens them.',o:[
+  {t:'Investigate, act, and support the Airmen.',fx:{rp:3,staff:{est:10,log:5}},d:'Leaders protect the team. Trust and people came back.',best:1},
+  {t:'Tell them to toughen up.',fx:{staff:{est:-15,log:-10},rp:-1},d:'They left or shut down.'},
+  {t:'Move the supervisor to another section.',fx:{staff:{sec:-15},damage:1},d:'Passing the problem along hurt another section.'}]},
+ {id:'stand',t:'Safety stand-down',s:'Three minor accidents this week. Safety recommends a one-round stand-down.',o:[
+  {t:'Do a focused, quick stand-down and fix the cause.',fx:{skip:{air:1},repair:2,shield:3,rp:2},d:'Accept short pain to prevent bigger loss.',best:1},
+  {t:'Skip it. The war won\'t pause.',fx:{wreck:1,rp:-1},d:'The next accident wasn\'t minor.'},
+  {t:'Stand down the whole base until every cause is found.',fx:{skip:{all:1},rp:-2},d:'Over-correction wasted a round.'}]},
+ {id:'uxo',t:'Unexploded bomb',s:'An enemy bomb lies unexploded next to your Medical Facility.',o:[
+  {t:'Cordon it and call explosive ordnance disposal.',fx:{rp:2,shield:2,repair:1},d:'Experts handle the hazard while others keep working.',best:1},
+  {t:'Move it yourselves.',fx:{wreck:1},d:'It exploded. A whole facility was lost.'},
+  {t:'Ignore it and keep working.',fx:{damage:2,staff:{log:-10}},d:'It went off during shift change.'}]},
+ {id:'birds',t:'Bird strike',s:'A flock of birds is near the runway, right as jets are about to launch.',o:[
+  {t:'Delay launch briefly and scare them off.',fx:{extra:1,shield:1,rp:2},d:'Small risk, small delay, big save.',best:1},
+  {t:'Launch anyway.',fx:{damage:2,skip:{air:1}},d:'An engine ingested a bird. The runway closed.'},
+  {t:'Cancel all launches for the day.',fx:{skip:{air:2}},d:'Two rounds lost to an easy fix.'}]},
+ {id:'mail',t:'Mail call',s:'A mail plane is inbound with care packages, but it takes a runway slot.',o:[
+  {t:'Land it. Morale is a weapon.',fx:{rp:2,staff:{air:5,sec:5,log:5},shield:1},d:'Cohesion and morale keep people in the fight.',best:1},
+  {t:'Turn it away. No time for mail.',fx:{rp:-2,staff:{air:-10,log:-10}},d:'Morale crashed.'},
+  {t:'Land it but let everyone stop to open packages.',fx:{skip:{sec:1,est:1},revealOwn:1},d:'Good intent, bad timing.'}]},
+ {id:'jackpot',t:'Enemy ammunition dump exposed',s:'A coalition satellite spots the enemy\'s main ammunition dump in the open.',o:[
+  {t:'Strike it fast with coordinated air and space support.',fx:{hit:3,eSkip:{est:1}},d:'Integrated multi-domain planning. The blast took out three enemy tiles and blinded their ISR.',best:1},
+  {t:'Wait for a second confirmation.',fx:{eExtra:2,eShield:2,rp:-2},d:'The enemy moved it and used it against you.'},
+  {t:'Strike it without deconfliction.',fx:{wreck:1},d:'Without deconfliction a friendly jet went down on your own base and a whole facility burned.'}]},
+ {id:'counter',t:'Enemy counterattack',s:'The enemy launches a surprise attack with everything they have.',o:[
+  {t:'Shield the key facilities and counterattack together.',fx:{shield:5,extra:2},d:'Mission command plus concentration: the base held and struck back.',best:1},
+  {t:'Every section defends its own area alone.',fx:{damage:2,eRp:1},d:'Uncoordinated defense let the attack through.'},
+  {t:'Wait for orders.',fx:{wreck:1,skip:{air:1}},d:'Waiting cost a whole facility.'}]},
+ {id:'lastst',t:'Second wind',s:'Your base is worn down. HHQ can send one reinforcement package.',o:[
+  {t:'Ask for a tailored package of MRAs and engineers.',fx:{restore:1,res:15,rp:1},d:'Tailorable force packages: right-sized for the mission. A whole facility came back.',best:1},
+  {t:'Ask for anything and everything.',fx:{rp:-3,skip:{cmd:1},staff:{log:-10}},d:'A vague request got nothing and cost a round in paperwork.'},
+  {t:'Refuse help to look tough.',fx:{eRp:2,damage:2},d:'Pride is not a strategy.'}]}
 ];
-function fxText(fx){const o=[],nm=r=>r==='all'?'Every section':ROLE[r].s;
- if(fx.rp)o.push((fx.rp>0?'+':'−')+Math.abs(fx.rp)+' Readiness Point'+(Math.abs(fx.rp)===1?'':'s'));
- if(fx.extra)o.push('+'+fx.extra+' strike'+(fx.extra===1?'':'s')+' next round');
- if(fx.shield)o.push(fx.shield+' automatic shield'+(fx.shield===1?'':'s')+' next round');
- if(fx.repair)o.push(fx.repair+' tile'+(fx.repair===1?'':'s')+' repaired now');
- if(fx.revealEnemy)o.push('reveals '+fx.revealEnemy+' enemy tile'+(fx.revealEnemy===1?'':'s'));
+function fxText(fx){const o=[],nm=r=>r==='all'?'Every section':ROLE[r].s,pl=(n,w)=>n+' '+w+(n===1?'':'s'),rd=n=>n>1?' for '+n+' rounds':' next round';
+ if(fx.rp)o.push((fx.rp>0?'+':'−')+pl(Math.abs(fx.rp),'Readiness Point'));
+ if(fx.steal)o.push('takes '+pl(fx.steal,'Readiness Point')+' from the enemy');
+ if(fx.hit)o.push(pl(fx.hit,'enemy tile')+' destroyed now');
+ if(fx.restore)o.push(pl(fx.restore,'damaged facility')+' fully restored');
+ if(fx.extra)o.push('+'+pl(fx.extra,'strike')+' next round');
+ if(fx.shield)o.push(pl(fx.shield,'automatic shield')+' next round');
+ if(fx.repair)o.push(pl(fx.repair,'tile')+' repaired now');
+ if(fx.revealEnemy)o.push('reveals '+pl(fx.revealEnemy,'enemy tile'));
+ if(fx.eSkip)for(const r in fx.eSkip)o.push('enemy '+nm(r)+' stood down'+rd(fx.eSkip[r]));
  if(fx.reserve)for(const r in fx.reserve)o.push('reserve MRAs cover '+ROLE[r].s);
  if(fx.staff)for(const r in fx.staff){const d=fx.staff[r]+((fx.reserve||{})[r]||0);if(d)o.push(ROLE[r].s+' '+(d>0?'+':'−')+Math.abs(d)+' personnel')}
- if(fx.skip)for(const r in fx.skip)o.push(nm(r)+' stood down next round');
+ if(fx.res)o.push('MRA reserve '+(fx.res>0?'+':'−')+Math.abs(fx.res));
+ if(fx.skip)for(const r in fx.skip)o.push(nm(r)+' stood down'+rd(fx.skip[r]));
+ if(fx.wreck)o.push(pl(fx.wreck,'whole facility')+' of yours destroyed');
  if(fx.damage)o.push(fx.damage+' of your tiles damaged');
  if(fx.revealOwn)o.push('enemy learns '+fx.revealOwn+' of your tiles');
+ if(fx.eExtra)o.push('enemy +'+pl(fx.eExtra,'strike')+' next round');
+ if(fx.eShield)o.push('enemy gets '+pl(fx.eShield,'shield')+' next round');
+ if(fx.eRepair)o.push('enemy repairs '+pl(fx.eRepair,'tile'));
+ if(fx.eRp)o.push('enemy '+(fx.eRp>0?'+':'−')+pl(Math.abs(fx.eRp),'Readiness Point'));
  return o.join(' · ')}
 const WB=Object.fromEntries(WILD.map(w=>[w.id,w]));
 const facCells=p=>{const f=FB[p.id],w=p.rot?f.h:f.w,h=p.rot?f.w:f.h,o=[];for(let i=0;i<w;i++)for(let j=0;j<h;j++)o.push(K(p.x+i,p.y+j));return o};
@@ -2660,6 +3022,7 @@ const holder=(T,r)=>{const o=T_(T).order;return o.length?o[ROLES.indexOf(r)%o.le
 const rolesOf=(pid)=>{const p=G.players[pid];if(!p)return[];return ROLES.filter(r=>holder(p.team,r)===pid)};
 const isMra=pid=>{const p=G.players[pid];return p&&T_(p.team).order.indexOf(pid)>=5};
 const occ=T=>{const m={};for(const id in T_(T).placed)facCells(T_(T).placed[id]).forEach(k=>m[k]=id);return m};
+const allDead=T=>FAC.every(f=>dead(T,f.id));
 const dead=(T,id)=>{const p=T_(T).placed[id];return p&&facCells(p).every(k=>T_(T).inc[k]==='hit')};
 const keyDown=(T,r)=>dead(T,ROLE[r].key);
 const L=(txt,team=null,pub=true,imp=false)=>{G.log.push({r:G.round,team,txt,pub,imp});if(G.log.length>300)G.log.shift()};
@@ -2763,7 +3126,7 @@ function toBattle(){if(G.phase!=='plan')return;G.phase='starting';
 }
 function startRound(){
  G.round++;G.phase='battle';G.wild=null;G.paused=0;G.roundAt=Date.now();
- for(const T of ['A','B']){const t=T_(T);t.acts={};t.focus=null;t.cur=t.next;t.next={extra:0,skip:{},shield:0}}
+ for(const T of ['A','B']){const t=T_(T);t.acts={};t.focus=null;t.cur=t.next;const carry={};for(const r in t.cur.skip)if(t.cur.skip[r]>1)carry[r]=t.cur.skip[r]-1;t.next={extra:0,skip:carry,shield:0}}
  G.deadline=Date.now()+G.settings.roundSec*1000;L('Round '+G.round+' of '+G.settings.rounds+'.',null,true,true);changed();
 }
 function resolve(){
@@ -2791,7 +3154,6 @@ function resolve(){
    else{if(!e.inc[k])e.inc[k]='miss';G.rep[T].miss++;L(TEAMS[T].short+' strike on '+cn(k)+': miss.',null,true)}}
  }
  for(const T of ['A','B'])for(const f of FAC)if(dead(T,f.id)&&!before[T].includes(f.id)){if(!T_(T).stats.lost.includes(f.id))T_(T).stats.lost.push(f.id);G.rep[T].lost.push(f.n);G.rep[other(T)].killed.push(f.n);L(TEAMS[T].short+' lost the '+f.n+(f.key?' (key facility: '+(ROLE[f.r].s)+' is out until it\'s repaired)':'')+'.',null,true,true)}
- const allDead=T=>FAC.every(f=>dead(T,f.id));
  if(allDead('A')||allDead('B')){G.wipe=true;G.winner=allDead('A')&&allDead('B')?'tie':allDead('A')?'B':'A';return endGame()}
  if(G.round>=G.settings.rounds)return endGame();
  if(wildDue())return startWild();
@@ -2815,23 +3177,42 @@ function drawWild(by){
  const W=G.wild;if(!W||W.done)return;const w=WB[W.id];
  const best=w.o.findIndex(o=>o.best),rest=w.o.map((o,i)=>i).filter(i=>i!==best);
  const oi=Math.random()<.5?best:rnd(rest);W.oi=oi;W.by=by||null;W.done=true;G.deadline=0;
- const o=w.o[oi];const pre=FAC.filter(f=>dead(W.T,f.id)).map(f=>f.id);applyFx(W.T,o.fx);for(const f of FAC)if(dead(W.T,f.id)&&!pre.includes(f.id)&&!T_(W.T).stats.lost.includes(f.id))T_(W.T).stats.lost.push(f.id);T_(W.T).wild.push({id:w.id,pick:oi,best:!!o.best});
- L(TEAMS[W.T].short+' wild card, '+w.t+': '+(o.best?'it helped':'it hurt')+'. '+fxText(o.fx)+'.',null,true,true);changed();
+ const o=w.o[oi];const pre={};for(const X of ['A','B'])pre[X]=FAC.filter(f=>dead(X,f.id)).map(f=>f.id);W.note=applyFx(W.T,o.fx)||'';
+ for(const X of ['A','B'])for(const f of FAC)if(dead(X,f.id)&&!pre[X].includes(f.id)){if(!T_(X).stats.lost.includes(f.id))T_(X).stats.lost.push(f.id);L(TEAMS[X].short+' lost the '+f.n+(f.key?' (key facility: '+ROLE[f.r].s+' is out until it\'s repaired)':'')+'.',null,true,true)}
+ T_(W.T).wild.push({id:w.id,pick:oi,best:!!o.best});
+ L(TEAMS[W.T].short+' wild card, '+w.t+': '+(o.best?'it helped':'it hurt')+'. '+fxText(o.fx)+(W.note?'. '+W.note:'')+'.',null,true,true);
+ if(allDead('A')||allDead('B')){G.wipe=true;G.winner=allDead('A')&&allDead('B')?'tie':allDead('A')?'B':'A';return endGame()}
+ changed();
 }
 const finishWild=()=>drawWild(null);
-function applyFx(T,fx){const t=T_(T),E=other(T),o=occ(T);
+function applyFx(T,fx){const t=T_(T),E=other(T),e=T_(E),o=occ(T),eo=occ(E),note=[];
+ const mx=(m,x)=>{for(const r in x)m[r]=Math.max(m[r]||0,x[r])};
+ const intactOf=(tm,oc)=>Object.keys(oc).filter(k=>tm.inc[k]!=='hit');
  if(fx.rp){t.rp=Math.max(0,t.rp+fx.rp);if(fx.rp>0)t.rpEarned+=fx.rp}
+ if(fx.steal){e.rp=Math.max(0,e.rp-fx.steal);t.rp+=fx.steal;t.rpEarned+=fx.steal}
+ if(fx.eRp){e.rp=Math.max(0,e.rp+fx.eRp);if(fx.eRp>0)e.rpEarned+=fx.eRp}
  if(fx.staff)for(const r in fx.staff)t.staff[r]=Math.max(0,t.staff[r]+fx.staff[r]);
- if(fx.reserve)for(const r in fx.reserve){const n=Math.min(t.staff.res,fx.reserve[r]);t.staff.res-=n;t.staff[r]+=n}
+ if(fx.reserve)for(const r in fx.reserve){const n=Math.min(t.staff.res,fx.reserve[r]);t.staff.res-=n;t.staff[r]+=n;if(n<fx.reserve[r])note.push('The MRA reserve only had '+n+' to give')}
+ if(fx.res)t.staff.res=Math.max(0,t.staff.res+fx.res);
  if(fx.shield)t.next.shield+=fx.shield;
  if(fx.extra)t.next.extra+=fx.extra;
- if(fx.skip)Object.assign(t.next.skip,fx.skip);
- const intact=()=>Object.keys(o).filter(k=>t.inc[k]!=='hit');
- if(fx.repair){shuffle(Object.keys(o).filter(k=>t.inc[k]==='hit')).slice(0,fx.repair).forEach(k=>{t.inc[k]='rep';t.stats.repairs++})}
- if(fx.damage){shuffle(intact()).slice(0,fx.damage).forEach(k=>{t.inc[k]='hit'})}
- if(fx.revealEnemy){const e=T_(E),eo=occ(E);shuffle(Object.keys(eo).filter(k=>e.inc[k]!=='hit'&&!t.reveals.includes(k))).slice(0,fx.revealEnemy).forEach(k=>t.reveals.push(k))}
- if(fx.revealOwn){const e=T_(E);shuffle(intact()).slice(0,fx.revealOwn).forEach(k=>{if(!e.reveals.includes(k))e.reveals.push(k)})}
-}
+ if(fx.skip)mx(t.next.skip,fx.skip);
+ if(fx.eShield)e.next.shield+=fx.eShield;
+ if(fx.eExtra)e.next.extra+=fx.eExtra;
+ if(fx.eSkip)mx(e.next.skip,fx.eSkip);
+ if(fx.repair){const ks=shuffle(Object.keys(o).filter(k=>t.inc[k]==='hit')).slice(0,fx.repair);ks.forEach(k=>{t.inc[k]='rep';t.stats.repairs++});
+  const left=fx.repair-ks.length;if(left>0){t.next.shield+=left;note.push('Nothing left to repair, so '+left+' became shield'+(left===1?'':'s'))}}
+ if(fx.restore)for(let i=0;i<fx.restore;i++){const c=FAC.filter(f=>t.placed[f.id]).map(f=>({f,h:facCells(t.placed[f.id]).filter(k=>t.inc[k]==='hit')})).filter(x=>x.h.length).sort((a,b)=>b.h.length-a.h.length)[0];
+  if(c){c.h.forEach(k=>{t.inc[k]='rep';t.stats.repairs++});note.push('The '+c.f.n+' is back in full')}else{t.next.shield+=2;note.push('Nothing was damaged, so the crews added 2 shields')}}
+ if(fx.eRepair){const ks=shuffle(Object.keys(eo).filter(k=>e.inc[k]==='hit')).slice(0,fx.eRepair);ks.forEach(k=>{e.inc[k]='rep'});const left=fx.eRepair-ks.length;if(left>0)e.next.shield+=left}
+ if(fx.hit){const ks=shuffle(intactOf(e,eo)).slice(0,fx.hit);ks.forEach(k=>{e.inc[k]='hit';t.stats.hits++})}
+ if(fx.wreck)for(let i=0;i<fx.wreck;i++){const c=shuffle(FAC.filter(f=>!f.key&&t.placed[f.id]&&!dead(T,f.id)))[0];
+  if(c){facCells(t.placed[c.id]).forEach(k=>{t.inc[k]='hit'});note.push('The '+c.n+' was destroyed')}else{shuffle(intactOf(t,o)).slice(0,2).forEach(k=>{t.inc[k]='hit'});note.push('No other facility was left standing, so 2 tiles were damaged')}}
+ if(fx.damage){shuffle(intactOf(t,o)).slice(0,fx.damage).forEach(k=>{t.inc[k]='hit'})}
+ if(fx.revealEnemy){const ks=shuffle(intactOf(e,eo).filter(k=>!t.reveals.includes(k))).slice(0,fx.revealEnemy);ks.forEach(k=>t.reveals.push(k));
+  const left=fx.revealEnemy-ks.length;if(left>0){t.next.extra+=left;note.push('Every enemy tile was already known, so it became '+left+' extra strike'+(left===1?'':'s'))}}
+ if(fx.revealOwn){shuffle(intactOf(t,o).filter(k=>!e.reveals.includes(k))).slice(0,fx.revealOwn).forEach(k=>e.reveals.push(k))}
+ return note.join('. ')}
 function score(T){const t=T_(T),o=occ(T);const intact=Object.keys(o).filter(k=>t.inc[k]!=='hit').length;return{intact,rp:t.rpEarned,bonus:G.wipe&&G.winner===T?50:0,total:intact*10+t.rpEarned*5+(G.wipe&&G.winner===T?50:0)}}
 function endGame(){G.phase='over';G.deadline=0;
  if(!G.winner){const a=score('A').total,b=score('B').total;G.winner=a===b?'tie':a>b?'A':'B'}
@@ -2854,7 +3235,7 @@ function viewFor(pid){
  const roster=t.order.map((id,i)=>({pid:id,name:G.players[id].name,roles:rolesOf(id),mra:i>=5,back:t.backing[id]||null,conn:!!G.players[id].conn}));
  const pk={},gp={},down={};const sg={};for(const r of ROLES){pk[r]=G.phase==='battle'?picks(T,r):0;gp[r]=gap(T,r);sg[r]=surge(T,r);down[r]=keyDown(T,r)}
  const acts={};for(const r in t.acts){const a=t.acts[r];acts[r]={by:G.players[a.by]?.name||'',lead:a.lead,cells:a.cells}}
- let wild=null;if(G.phase==='wild'&&G.wild){const w=G.wild;wild={T:w.T,drawer:G.players[w.pid]?.name||'',me:w.pid===pid,mine:w.T===T,anyAt:w.anyAt,done:w.done,id:w.done?w.id:null,oi:w.oi}}
+ let wild=null;if(G.phase==='wild'&&G.wild){const w=G.wild;wild={T:w.T,drawer:G.players[w.pid]?.name||'',me:w.pid===pid,mine:w.T===T,anyAt:w.anyAt,done:w.done,id:w.done?w.id:null,oi:w.oi,note:w.done?w.note||'':''}}
  return{now:Date.now(),code:G.code,phase:G.phase,round:G.round,settings:G.settings,deadline:G.deadline,paused:G.paused,
   me:{pid,name:p.name,team:T,roles:rolesOf(pid),mra:isMra(pid),back:t.backing[pid]||null},
   team:{intent:t.intent,staff:t.staff,rp:t.rp,rpEarned:t.rpEarned,planRP:t.planRP,placed:t.placed,inc:t.inc,roster,acts,focus:t.focus,scans:t.scans.slice(-12),reveals:t.reveals,picks:pk,gap:gp,surge:sg,down,cur:t.cur,next:t.next,lost:t.stats.lost},
@@ -2886,7 +3267,7 @@ function renderHost(){
  if(ph==='lobby'){
   const url=joinURL(G.code);
   body='<div class="wrap"><div class="hgrid" style="align-items:start"><div class="card"><h2>Join on your phone</h2><p class="mut">Scan the code, or open this page and type the join code.</p><div class="row" style="gap:24px;align-items:center"><div class="qr">'+qrSVG(url)+'</div><div><div class="code">'+esc(G.code)+'</div><p class="xs mut" style="word-break:break-all;max-width:360px">'+esc(url)+'</p><button id="copyUrl">Copy join link</button></div></div></div>'+
-  '<div><div class="card"><h2>'+ic('card')+' How it plays</h2><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li><b>Phase I, plan (10 min):</b> each commander publishes intent and splits 170 personnel across 4 sections. There aren\'t enough to surge every section, so the commander has to prioritise. Leads place their own facilities on a 10×10 base. Good planning earns Readiness Points.</li><li><b>Phase II, Battle-Base:</b> every round, all four leads act at once. Air Ops strikes twice, C2 & ISR scans, Security shields, Logistics repairs. The commander spends Readiness Points to focus a section.</li><li><b>Mission Ready Airmen</b> (players 6 to 10) back a lead. A backed lead has no manning gap, and an MRA can act if the lead doesn\'t.</li><li><b>Wild cards</b> ('+(G.settings.wildEvery?'every '+G.settings.wildEvery+' rounds':'at random')+') go to one team at a time. A random player on that team draws it, and it helps or hinders.</li><li>Losing a key facility (Runway, Comm Building, Security Tower, Fuel Storage, Command Center) takes that section out until Logistics repairs it.</li></ol></div>'+
+  '<div><div class="card"><h2>'+ic('card')+' How it plays</h2><ol class="sm" style="padding-left:20px;margin:8px 0 0"><li><b>Phase I, plan (10 min):</b> each commander publishes intent and splits 170 personnel across 4 sections. There aren\'t enough to surge every section, so the commander has to prioritise. Leads place their own facilities on a 10×10 base. Good planning earns Readiness Points.</li><li><b>Phase II, Battle-Base:</b> every round, all four leads act at once. Air Ops strikes twice, C2 & ISR scans, Security shields, Logistics repairs. The commander spends Readiness Points to focus a section.</li><li><b>Mission Ready Airmen</b> (players 6 to 10) back a lead. A backed lead has no manning gap, and an MRA can act if the lead doesn\'t.</li><li><b>Wild cards</b> ('+(G.settings.wildEvery?'every '+G.settings.wildEvery+' rounds':'at random')+') go to one team at a time. A random player on that team draws one of 100 cards. Half the time it helps, half the time it hurts, and either way it can be big: enemy tiles destroyed, a whole facility restored or lost, sections stood down for up to two rounds.</li><li>Losing a key facility (Runway, Comm Building, Security Tower, Fuel Storage, Command Center) takes that section out until Logistics repairs it.</li></ol></div>'+
   '<div class="hgrid" style="margin-top:16px">'+['A','B'].map(T=>'<div class="teamcol t'+T+'"><div class="hd band">'+mascot(T,'hm')+'<h3>'+emb(T)+' '+TEAMS[T].name+'</h3><span class="sm">'+T_(T).order.length+' of 10 players</span></div><div class="bd">'+rosterHTML(T)+'</div></div>').join('')+'</div></div></div>'+
   '<div class="card" style="margin-top:16px"><div class="row"><b>Settings</b>'+setHTML('rounds','Rounds',[6,8,10,12,15,20,25])+setHTML('roundSec','Seconds per round',[45,60,75,90,120])+setHTML('wildEvery','Wild cards',[[2,'Every 2 rounds'],[3,'Every 3 rounds'],[4,'Every 4 rounds'],[0,'Random']])+setHTML('planMin','Planning minutes',[5,8,10,15,20])+'<button id="shuf">Shuffle roles</button></div><p class="xs mut" style="margin:8px 0 0">Roles go in join order: 1st Commander, then Air Ops, C2 & ISR, Security, Logistics; everyone after is a Mission Ready Airman. With fewer than 5 players, people hold more than one role. Tap a name below to move that player to the other team.</p><div class="row" style="margin-top:8px">'+Object.values(G.players).map(p=>'<button class="sm mv t'+p.team+'" data-pid="'+esc(p.pid)+'" style="border-color:var(--t)">'+esc(p.name)+' ⇄</button>').join('')+'</div></div></div>';
  }else if(ph==='plan'){
@@ -2917,9 +3298,9 @@ function ctrlHTML(){const ph=G.phase;let b='';
  if(ph==='over')b='<button data-c="new">New game</button>';
  if(ph!=='lobby'&&ph!=='over')b+='<button data-c="end">End game</button>';
  return'<div class="row ctrls">'+b+'</div>'}
-function outcomeHTML(id,oi,T){const w=WB[id],o=w.o[oi],help=!!o.best;
- return'<div class="wild '+(help?'help':'hurt')+'"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><div class="row"><span class="tag t t'+T+'">'+esc(TEAMS[T].short)+'</span><span class="tag '+(help?'ok':'bad')+'">'+(help?'Helps':'Hinders')+'</span></div><h2 style="margin-top:8px">'+esc(w.t)+'</h2><p style="margin:6px 0 10px">'+esc(w.s)+'</p><div class="card" style="padding:12px"><div class="xs mut">What the team did</div><b>'+esc(o.t)+'</b><div class="sm mut" style="margin-top:6px">'+esc(o.d)+'</div><div class="sm" style="margin-top:6px;color:var(--warn)">Effect: '+esc(fxText(o.fx))+'</div></div></div>'}
-function wildHost(){const W=G.wild;if(W.done)return outcomeHTML(W.id,W.oi,W.T);
+function outcomeHTML(id,oi,T,note){const w=WB[id],o=w.o[oi],help=!!o.best;
+ return'<div class="wild '+(help?'help':'hurt')+'"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><div class="row"><span class="tag t t'+T+'">'+esc(TEAMS[T].short)+'</span><span class="tag '+(help?'ok':'bad')+'">'+(help?'Helps':'Hinders')+'</span></div><h2 style="margin-top:8px">'+esc(w.t)+'</h2><p style="margin:6px 0 10px">'+esc(w.s)+'</p><div class="card" style="padding:12px"><div class="xs mut">What the team did</div><b>'+esc(o.t)+'</b><div class="sm mut" style="margin-top:6px">'+esc(o.d)+'</div><div class="sm" style="margin-top:6px;color:var(--warn)">Effect: '+esc(fxText(o.fx))+'</div>'+(note?'<div class="sm mut" style="margin-top:4px">'+esc(note)+'</div>':'')+'</div></div>'}
+function wildHost(){const W=G.wild;if(W.done)return outcomeHTML(W.id,W.oi,W.T,W.note);
  return'<div class="wild"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><span class="tag t t'+W.T+'">'+esc(TEAMS[W.T].name)+'</span><h2 style="margin-top:8px">Wild card</h2><p style="font-size:19px;margin:8px 0">'+esc(G.players[W.pid]?.name||'A player')+' is drawing a card for '+esc(TEAMS[W.T].short)+'. It will help or hinder the team.</p><p class="sm mut">It draws itself when the timer runs out.</p></div>'}
 function overHost(){const sA=score('A'),sB=score('B');const win=G.winner;
  const col=T=>{const s=T==='A'?sA:sB,t=T_(T);return'<div class="teamcol t'+T+'"><div class="hd band">'+mascot(T,'hm'+(win===T?' bob':''))+'<h3>'+emb(T)+' '+TEAMS[T].name+(win===T?' wins!':'')+'</h3></div><div class="bd"><div class="score">'+s.total+'</div><p class="xs mut">'+s.intact+' intact tiles × 10 + '+s.rp+' Readiness Points earned × 5'+(s.bonus?' + 50 for taking down every enemy facility':'')+'</p><div class="stat" style="margin-top:10px">'+
@@ -3075,7 +3456,7 @@ function cmdBattle(){const tm=V.team;const down=tm.down.cmd,stood=tm.cur.skip.al
  '<p class="sm mut">Focus (1 RP): the chosen section gets one extra action this round. That\'s Concentration.</p><div class="row">'+['air','est','sec','log'].map(r=>'<button class="sm '+(tm.focus===r?'sel':'')+'" data-focus="'+r+'" '+(!tm.focus&&tm.rp<1?'disabled':'')+'>'+ic(RI[r])+' '+ROLE[r].s+'</button>').join('')+(tm.focus?'<button class="sm" data-focus="">Cancel focus</button>':'')+'</div>')+
  '<p class="sm mut" style="margin-top:10px">MRA reserve: <b>'+tm.staff.res+'</b>. Commit 5 to a section:</p><div class="row">'+['air','est','sec','log'].map(r=>'<button class="sm" data-commit="'+r+'" '+(tm.staff.res<5?'disabled':'')+'>'+ROLE[r].s+' '+tm.staff[r]+(tm.staff[r]<ROLE[r].min?' ⚠':'')+(tm.surge[r]?' ▲':'')+'</button>').join('')+'</div></div>'}
 function wildP(){const W=V.wild;
- if(W.done)return outcomeHTML(W.id,W.oi,W.T)+'<p class="sm">The next round starts when the instructor is ready.</p>';
+ if(W.done)return outcomeHTML(W.id,W.oi,W.T,W.note)+'<p class="sm">The next round starts when the instructor is ready.</p>';
  const canDraw=W.me||(W.mine&&Date.now()+off>=W.anyAt);
  return'<div class="wild"><svg class="wic" aria-hidden="true"><use href="#i-card"/></svg><span class="tag t t'+W.T+'">'+esc(TEAMS[W.T].name)+'</span><h2 style="margin-top:8px">'+(W.me?'You drew the wild card!':'Wild card')+'</h2><p>'+(W.me?'Tap to see what happens to your team. It will help or hinder.':W.mine?esc(W.drawer)+' is drawing a wild card for your team.':esc(W.drawer)+' is drawing a wild card for '+esc(TEAMS[W.T].short)+'.')+'</p>'+(canDraw?'<button class="pri" data-wdraw="1" style="width:100%;min-height:64px;font-size:20px">'+ic('card')+' Draw the card</button>':'')+'</div>'}
 function overP(){const s=V.scores,T=V.me.team;const w=V.winner;
